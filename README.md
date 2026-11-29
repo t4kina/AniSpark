@@ -106,14 +106,7 @@ AniSpark uses your AniList account to sync your lists, track progress and send e
 <div align="center">
 
 Made with ❤️ and Flutter &nbsp;·&nbsp; Data provided by [AniList](https://anilist.co)
-
-</div>
-
-
----
-
-<div align="center">
-
+<br>
 If you like AniSpark, consider giving it a ⭐ — it really helps!
 
 </div>
