@@ -6,6 +6,12 @@
 
 **Your personal anime & manga tracker, powered by AniList.**
 
+<div align="center">
+
+If you like AniSpark, consider giving it a ⭐ — it really helps!
+
+</div>
+
 [![Flutter](https://img.shields.io/badge/Flutter-3.41-02A9FF?style=flat-square&logo=flutter&logoColor=white)](https://flutter.dev)
 [![AniList](https://img.shields.io/badge/AniList-API-02A9FF?style=flat-square)](https://anilist.co)
 [![iOS](https://img.shields.io/badge/iOS-sideload-black?style=flat-square&logo=apple)](https://github.com/t4kina/AniSpark)
@@ -106,7 +112,5 @@ AniSpark uses your AniList account to sync your lists, track progress and send e
 <div align="center">
 
 Made with ❤️ and Flutter &nbsp;·&nbsp; Data provided by [AniList](https://anilist.co)
-<br>
-If you like AniSpark, consider giving it a ⭐ — it really helps!
 
 </div>
