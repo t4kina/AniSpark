@@ -229,7 +229,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           CollapsingTitleBar(
             controller: _scroll,
             title: _profile?['name'] as String? ?? widget.name,
-            revealAt: _nameTop - CollapsingTitleBar.height + 12,
+            revealAt: _nameTop(context) - CollapsingTitleBar.height + 12,
           ),
           // 44px touch target around a 36px circle, so the offset is 4px smaller.
           Positioned(
@@ -290,20 +290,18 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     );
   }
 
-  /// Room for the back button above the card.
-  static const _cardTopGap = 52.0;
-
   /// About where the name is on the card, below the status bar: under the
-  /// gap, the card's padding and the avatar.
-  static const _nameTop = _cardTopGap + 122;
+  /// banner and the row of buttons.
+  static double _nameTop(BuildContext context) =>
+      ProfileCard.bannerHeight(context) - MediaQuery.paddingOf(context).top + 58;
 
   /// The shape of the profile and, when the page was opened from an avatar,
   /// that avatar where the card will have it.
   Widget _buildPlaceholder() {
-    const skeleton = ProfileSkeleton(key: ValueKey('uprof-loading'), topGap: _cardTopGap);
+    const skeleton = ProfileSkeleton(key: ValueKey('uprof-loading'));
     final heroTag = widget.heroTag;
     if (heroTag == null) return skeleton;
-    final avatar = ProfileCard.avatarRect(top: MediaQuery.paddingOf(context).top + _cardTopGap);
+    final avatar = ProfileCard.avatarRect(context);
     return Stack(
       children: [
         skeleton,
@@ -374,28 +372,26 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             mangaStats: mangaStats,
             scoreFormat: scoreFormatOf(auth.user),
             nameTag: _isFollower ? tr('uprof_follows_you', lang) : null,
-            topGap: _cardTopGap,
             onCountTap: (type) {
               final count = type == 'MANGA' ? totalManga : totalAnime;
               if (count > 0) _showListSheet(context, type);
             },
-            // Following them, the Following button opens these same actions.
-            cornerButton: canFollow && !_isFollowing
-                ? ProfileCard.roundButton(
-                    icon: Icons.more_horiz_rounded,
-                    tooltip: tr('tooltip_more', lang),
-                    onPressed: () {
-                      if (_profileIsFresh) _showProfileActions(context, lang);
-                    },
-                  )
-                : null,
             actions: [
+              // Following them, the Following button opens these same actions.
+              if (canFollow && !_isFollowing)
+                ProfileCard.roundButton(
+                  icon: Icons.more_horiz_rounded,
+                  tooltip: tr('tooltip_more', lang),
+                  onPressed: () {
+                    if (_profileIsFresh) _showProfileActions(context, lang);
+                  },
+                ),
               if (canFollow)
                 _isFollowing
                     ? ProfileCard.secondaryButton(
                         label: '${tr('uprof_following_button', lang)}${_togglingFollow ? '…' : ''}',
                         icon: Icons.check_rounded,
-                        trailing: const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: Colors.white),
+                        trailing: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
                         onPressed: canAct ? () => _showProfileActions(context, lang) : null,
                       )
                     : ProfileCard.primaryButton(

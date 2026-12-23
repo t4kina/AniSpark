@@ -106,12 +106,12 @@ void main() {
     expect(tester.getTopLeft(find.byType(SkeletonBox).first), const Offset(16, 6));
   });
 
-  testWidgets('a profile starts under the status bar and the room asked above it', (tester) async {
-    await tester.pumpWidget(app(const ProfileSkeleton(topGap: 52), padding: const EdgeInsets.only(top: 47)));
+  testWidgets('a profile has its banner edge to edge from the very top, as the card does', (tester) async {
+    await tester.pumpWidget(app(const ProfileSkeleton(), padding: const EdgeInsets.only(top: 47)));
 
-    final card = find.byType(SkeletonBox).first;
-    expect(tester.getTopLeft(card), const Offset(16, 47 + 52));
-    expect(tester.getSize(card).width, 800 - 32);
+    final banner = find.byType(SkeletonBox).first;
+    expect(tester.getTopLeft(banner), Offset.zero, reason: 'under the status bar, like the banner');
+    expect(tester.getSize(banner).width, 800);
     expect(tester.takeException(), isNull);
   });
 }

@@ -112,14 +112,17 @@ void main() {
     expect(tester.widget<GenreChips>(chips).genres, ['Romance', 'Action'], reason: 'most watched first');
   });
 
-  testWidgets('shows the shape of a profile, under the back button, while it loads', (tester) async {
+  testWidgets('shows the shape of a profile while it loads, its banner across the very top', (tester) async {
     await tester.pumpWidget(screenApp(
       const UserProfileScreen(userId: 7, name: 'faye'),
       cache: cache,
     ));
 
-    final loading = tester.widget<ProfileSkeleton>(find.byKey(const ValueKey('uprof-loading')));
-    expect(loading.topGap, 52, reason: 'the room the card itself leaves for the back button');
+    final loading = find.byKey(const ValueKey('uprof-loading'));
+    expect(loading, findsOneWidget);
+    final banner = tester.getRect(find.descendant(of: loading, matching: find.byType(SkeletonBox)).first);
+    expect(banner.top, 0, reason: 'from the top edge, as the card has it');
+    expect(banner.width, tester.getSize(find.byType(UserProfileScreen)).width);
     // Let the failed requests settle.
     await tester.pump();
     await tester.pump();
@@ -191,7 +194,7 @@ void main() {
     expect(find.byKey(const ValueKey('uprof-loading')), findsOneWidget, reason: 'the placeholder holds the landing spot');
     expect(tester.widget<Hero>(avatar).tag, tag);
     // The placeholder puts it where the card says its avatar goes.
-    final expected = ProfileCard.avatarRect(top: 47 + 52);
+    final expected = ProfileCard.avatarRect(tester.element(find.byType(UserProfileScreen)));
     Matcher near(Rect rect) => within<Rect>(distance: 0.01, from: rect);
 
     await tester.pump(const Duration(milliseconds: 600));

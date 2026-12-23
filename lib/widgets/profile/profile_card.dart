@@ -1,9 +1,10 @@
-import 'dart:ui' show ImageFilter;
+import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
+import '../../theme/app_colors.dart';
 import '../../theme/app_motion.dart';
 import '../../utils/score_utils.dart';
 import '../../utils/translations.dart' show tr, trf;
@@ -17,11 +18,11 @@ import 'avatar_viewer.dart';
 import 'count_up_text.dart';
 import '../app_image.dart';
 
-/// The top of a profile, own or a friend's: the person's banner (their
-/// blurred avatar without one) from the very top of the screen, edge to
-/// edge, holding who they are and a glass strip of their anime or manga
-/// stats, with the profile's main actions at the bottom. It melts into the
-/// page below it rather than sitting on it as a card.
+/// The top of a profile, own or a friend's, laid out like a profile on X:
+/// a thin banner from the very top of the screen, the avatar sitting on its
+/// lower edge, the profile's buttons at the right under the banner, then
+/// the name, a line of who they are, their follows and stats as plain text,
+/// and Anime / Manga tabs. Flat on the page: no veil, no glass.
 class ProfileCard extends StatefulWidget {
   const ProfileCard({
     super.key,
@@ -34,9 +35,11 @@ class ProfileCard extends StatefulWidget {
     this.mangaStats,
     this.scoreFormat,
     this.nameTag,
-    this.cornerButton,
-    this.topGap = 8,
     this.actions = const [],
+    this.followingCount,
+    this.followersCount,
+    this.onFollowingTap,
+    this.onFollowersTap,
     this.onCountTap,
     this.scrollController,
   });
@@ -57,20 +60,20 @@ class ProfileCard extends StatefulWidget {
   /// The viewer's score format, for the means.
   final String? scoreFormat;
 
-  /// Shown beside the name, e.g. "Follows you".
+  /// Shown beside the handle, e.g. "Follows you".
   final String? nameTag;
 
-  /// The round button at the right of the name (settings, more…): see
+  /// The buttons at the right under the banner, in order: see
+  /// [ProfileCard.primaryButton], [ProfileCard.secondaryButton] and
   /// [ProfileCard.roundButton].
-  final Widget? cornerButton;
-
-  /// Space between the status bar and the content, e.g. room for a back
-  /// button above it.
-  final double topGap;
-
-  /// Full-width buttons at the bottom, side by side: see
-  /// [ProfileCard.primaryButton] and [ProfileCard.secondaryButton].
   final List<Widget> actions;
+
+  /// The follow counts, as a line of text; the line is left out without
+  /// either.
+  final int? followingCount;
+  final int? followersCount;
+  final VoidCallback? onFollowingTap;
+  final VoidCallback? onFollowersTap;
 
   /// Tapping "N anime" / "N manga" under the name, with `ANIME` or `MANGA`.
   final ValueChanged<String>? onCountTap;
@@ -82,38 +85,35 @@ class ProfileCard extends StatefulWidget {
   /// The avatar's diameter.
   static const avatarSize = 78.0;
 
-  /// Where the avatar is on a page whose content starts [top] below the top
-  /// of the page (the status bar plus [topGap]), for a placeholder that
-  /// shows the avatar before the header is there.
-  static Rect avatarRect({required double top}) => Rect.fromLTWH(
-        _padding + _avatarRing,
-        top + _paddingTop + _avatarRing,
+  /// The banner's height: about a third of the width, as on X, and always
+  /// room below the status bar for a back button.
+  static double bannerHeight(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final top = MediaQuery.paddingOf(context).top;
+    return math.max(width / 3, top + 88);
+  }
+
+  /// Where the avatar is on the page, for a placeholder that shows it
+  /// before the header is there.
+  static Rect avatarRect(BuildContext context) => Rect.fromLTWH(
+        _avatarLeft + _avatarRing,
+        bannerHeight(context) - _avatarOverlap + _avatarRing,
         avatarSize,
         avatarSize,
       );
 
-  /// A round glass button for [cornerButton]. [tooltip] names it for screen
-  /// readers; holding the button shows no label.
+  /// A round outlined icon button, e.g. more. [tooltip] names it for
+  /// screen readers.
   static Widget roundButton({required IconData icon, required String tooltip, required VoidCallback onPressed}) =>
-      Semantics(
-        button: true,
-        label: tooltip,
-        child: Pressable(
-          onTap: onPressed,
-          child: _Glass(
-            shape: const CircleBorder(),
-            child: SizedBox.square(dimension: 46, child: Icon(icon, size: 20, color: Colors.white)),
-          ),
-        ),
-      );
+      _RoundButton(icon: icon, tooltip: tooltip, onPressed: onPressed);
 
-  /// The solid white action, for what the profile is mostly for.
+  /// The filled pill, for what the profile is mostly for (Follow).
   static Widget primaryButton({required String label, IconData? icon, Widget? trailing, VoidCallback? onPressed}) =>
-      _ActionButton(label: label, icon: icon, trailing: trailing, onPressed: onPressed, primary: true);
+      _PillButton(label: label, icon: icon, trailing: trailing, onPressed: onPressed, filled: true);
 
-  /// A glass action beside [primaryButton].
+  /// An outlined pill (Settings, Following).
   static Widget secondaryButton({required String label, IconData? icon, Widget? trailing, VoidCallback? onPressed}) =>
-      _ActionButton(label: label, icon: icon, trailing: trailing, onPressed: onPressed, primary: false);
+      _PillButton(label: label, icon: icon, trailing: trailing, onPressed: onPressed, filled: false);
 
   /// The room above whatever the page shows right after the card.
   static const followingGap = 16.0;
@@ -122,21 +122,16 @@ class ProfileCard extends StatefulWidget {
   State<ProfileCard> createState() => _ProfileCardState();
 }
 
-const _padding = 20.0;
+const _side = 16.0;
+const _avatarRing = 4.0;
+const _avatarLeft = _side - _avatarRing;
 
-/// The banner runs on whole a little past the buttons, then dissolves into
-/// the page over a short, soft stretch: no line, and little room taken.
-const _fade = 20.0;
-const _belowContent = 20.0 + _fade;
+/// How far the avatar reaches up into the banner.
+const _avatarOverlap = 40.0;
 
-/// The fade's steps. Each one is [_dissolve]d, which starts and ends flat,
-/// so there is no line where the banner begins to go or the page takes over.
-final _fadeStops = [for (var i = 0; i <= 11; i++) i / 11];
-
-/// Smootherstep: 0 to 1 with no slope or bend at either end.
-double _dissolve(double t) => t * t * t * (t * (t * 6 - 15) + 10);
-const _paddingTop = 22.0;
-const _avatarRing = 3.0;
+/// The buttons' height, and the gap between the banner and them.
+const _actionHeight = 36.0;
+const _actionTop = 10.0;
 
 class _ProfileCardState extends State<ProfileCard> {
   bool _manga = false;
@@ -198,111 +193,64 @@ class _ProfileCardState extends State<ProfileCard> {
 
   @override
   Widget build(BuildContext context) {
-    final lang = widget.lang;
-    final genre = _topGenre;
-    final page = Theme.of(context).scaffoldBackgroundColor;
+    final banner = ProfileCard.bannerHeight(context);
     return ClipRect(
-        clipper: _StretchClipper(_stretch),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            // The banner, with the veil that keeps white text readable on
-            // it (darker toward the stats and buttons). Pulled down past
-            // the top, both reach up to fill the room.
-            ValueListenableBuilder<double>(
-              valueListenable: _stretch,
-              builder: (context, stretch, background) =>
-                  Positioned(left: 0, right: 0, top: -stretch, bottom: 0, child: background!),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  _background(context),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Colors.black.withValues(alpha: 0.25), Colors.black.withValues(alpha: 0.62)],
-                      ),
+      clipper: _StretchClipper(_stretch),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Pulled down past the top, the banner reaches up to fill the room.
+          ValueListenableBuilder<double>(
+            valueListenable: _stretch,
+            builder: (context, stretch, child) =>
+                Positioned(left: 0, right: 0, top: -stretch, height: banner + stretch, child: child!),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                _background(context),
+                // Only enough shade at the very top for the status bar.
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.center,
+                      colors: [Colors.black.withValues(alpha: 0.32), Colors.black.withValues(alpha: 0)],
                     ),
                   ),
-                ],
-              ),
-            ),
-            // No edge where the header ends: it fades into the page.
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: _fade,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: _fadeStops,
-                    colors: [for (final t in _fadeStops) page.withValues(alpha: _dissolve(t))],
-                  ),
                 ),
-              ),
+              ],
             ),
-            // The glass pieces blur the banner once, together.
-            BackdropGroup(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  _padding,
-                  MediaQuery.paddingOf(context).top + widget.topGap + _paddingTop,
-                  _padding,
-                  _belowContent,
-                ),
-                child: DefaultTextStyle.merge(
-                  style: const TextStyle(color: Colors.white),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(height: banner + _actionTop),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: _side),
+                child: SizedBox(
+                  height: _actionHeight,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Row(
-                        children: [
-                          _avatar(),
-                          if (genre != null) ...[
-                            const SizedBox(width: 14),
-                            Flexible(child: _genrePill(genreLabel(genre, lang))),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(child: _nameBlock(lang)),
-                          if (widget.cornerButton != null) ...[const SizedBox(width: 12), widget.cornerButton!],
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      Align(alignment: Alignment.centerLeft, child: _mediaToggle(lang)),
-                      const SizedBox(height: 10),
-                      FadeSwitcher(
-                        child: KeyedSubtree(
-                          key: ValueKey(_manga),
-                          child: _manga ? _mangaStrip(lang) : _animeStrip(lang),
-                        ),
-                      ),
-                      if (widget.actions.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            for (final (i, action) in widget.actions.indexed) ...[
-                              if (i > 0) const SizedBox(width: 10),
-                              Expanded(child: action),
-                            ],
-                          ],
-                        ),
+                      for (final (i, action) in widget.actions.indexed) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        action,
                       ],
                     ],
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(_side, 12, _side, 0),
+                child: _details(context),
+              ),
+              const SizedBox(height: 14),
+              _tabs(context),
+            ],
+          ),
+          Positioned(left: _avatarLeft, top: banner - _avatarOverlap, child: _avatar(context)),
+        ],
+      ),
     );
   }
 
@@ -317,33 +265,25 @@ class _ProfileCardState extends State<ProfileCard> {
   Widget _noBanner(BuildContext context) {
     final avatar = widget.avatarUrl;
     if (avatar != null && avatar.isNotEmpty) return BlurredBackdrop(url: avatar);
-    final colors = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [colors.primary, colors.primary.withValues(alpha: 0.35), colors.surface],
-        ),
-      ),
-    );
+    return ColoredBox(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.55));
   }
 
-  /// Tapped, the picture opens large (see [showAvatarViewer]).
-  Widget _avatar() {
+  /// Ringed in the page's colour, so it sits cut out of the banner. Tapped,
+  /// the picture opens large (see [showAvatarViewer]).
+  Widget _avatar(BuildContext context) {
     final avatar = widget.avatarUrl;
     final heroTag = widget.avatarHeroTag ?? _viewerTag;
     final ringed = Container(
       padding: const EdgeInsets.all(_avatarRing),
-      decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.35)),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).scaffoldBackgroundColor),
       child: RoundedHero(
         tag: heroTag,
         borderRadius: BorderRadius.circular(ProfileCard.avatarSize / 2),
         child: CircleAvatar(
           radius: ProfileCard.avatarSize / 2,
-          backgroundColor: Colors.black26,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           backgroundImage: avatar == null ? null : CachedNetworkImageProvider(avatar),
-          child: avatar == null ? const Icon(Icons.person, size: 38, color: Colors.white70) : null,
+          child: avatar == null ? Icon(Icons.person, size: 38, color: context.colors.textSecondary) : null,
         ),
       ),
     );
@@ -358,295 +298,254 @@ class _ProfileCardState extends State<ProfileCard> {
     );
   }
 
-  Widget _genrePill(String genre) => _Glass(
-        shape: const StadiumBorder(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.auto_awesome_rounded, size: 17, color: Color(0xFFFFD166)),
-              const SizedBox(width: 7),
-              Flexible(
-                child: Text(trf('profile_genre_fan', widget.lang, {'genre': genre}),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-              ),
-            ],
-          ),
-        ),
-      );
-
-  Widget _nameBlock(String lang) {
-    final anime = _int(widget.animeStats, 'count');
-    final manga = _int(widget.mangaStats, 'count');
-    final countStyle = TextStyle(fontSize: 15, color: Colors.white.withValues(alpha: 0.75));
-    Widget count(String type, String text) => widget.onCountTap == null
-        ? Text(text, style: countStyle)
-        : Semantics(
-            button: true,
-            child: Pressable.dim(
-              onTap: () => widget.onCountTap!(type),
-              child: Text(text, style: countStyle),
-            ),
-          );
+  /// Name, handle, a line of who they are, the follows and the stats.
+  Widget _details(BuildContext context) {
+    final lang = widget.lang;
+    final ink = Theme.of(context).colorScheme.onSurface;
+    final soft = context.colors.textSecondary;
+    final genre = _topGenre;
+    final softStyle = TextStyle(fontSize: 15, color: soft);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        BadgedName(widget.name, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: ink)),
+        const SizedBox(height: 1),
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 8,
-          runSpacing: 4,
           children: [
-            BadgedName(
-              widget.name,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-              // A touch under the text's height, so the name leads.
-              badgeSize: 23,
-            ),
+            Text('@${widget.name}', style: softStyle),
             if (widget.nameTag != null)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(20),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(4),
                 ),
-                child: Text(widget.nameTag!, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                  child: Text(widget.nameTag!, style: TextStyle(fontSize: 12, color: soft)),
+                ),
               ),
           ],
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: 12),
         Wrap(
+          spacing: 14,
+          runSpacing: 4,
           children: [
-            count('ANIME', trf('profile_n_anime', lang, {'n': anime})),
-            Text('  ·  ', style: countStyle),
-            count('MANGA', trf('profile_n_manga', lang, {'n': manga})),
+            if (genre != null)
+              _meta(Icons.auto_awesome_outlined, trf('profile_genre_fan', lang, {'genre': genreLabel(genre, lang)}),
+                  softStyle),
+            _countsMeta(softStyle),
           ],
+        ),
+        if (widget.followingCount != null || widget.followersCount != null) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 18,
+            runSpacing: 4,
+            children: [
+              if (widget.followingCount case final n?)
+                _inlineCount(n, tr('following', lang), widget.onFollowingTap, ink, soft),
+              if (widget.followersCount case final n?)
+                _inlineCount(n, tr('followers', lang), widget.onFollowersTap, ink, soft),
+            ],
+          ),
+        ],
+        const SizedBox(height: 6),
+        FadeSwitcher(
+          child: KeyedSubtree(
+            key: ValueKey(_manga),
+            child: _statsLine(ink, soft),
+          ),
         ),
       ],
     );
   }
 
-  Widget _mediaToggle(String lang) {
-    Widget option(String label, bool manga) {
+  Widget _meta(IconData icon, String text, TextStyle style) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: style.color),
+          const SizedBox(width: 4),
+          Flexible(child: Text(text, style: style, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        ],
+      );
+
+  /// "N anime · N manga", each tappable when [ProfileCard.onCountTap] is set.
+  Widget _countsMeta(TextStyle style) {
+    final lang = widget.lang;
+    Widget count(String type, String text) => widget.onCountTap == null
+        ? Text(text, style: style)
+        : Semantics(
+            button: true,
+            child: Pressable.dim(onTap: () => widget.onCountTap!(type), child: Text(text, style: style)),
+          );
+    // Wraps rather than overflow on a narrow phone or with large text.
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Icon(Icons.live_tv_outlined, size: 16, color: style.color),
+        const SizedBox(width: 4),
+        count('ANIME', trf('profile_n_anime', lang, {'n': _int(widget.animeStats, 'count')})),
+        Text(' · ', style: style),
+        count('MANGA', trf('profile_n_manga', lang, {'n': _int(widget.mangaStats, 'count')})),
+      ],
+    );
+  }
+
+  Widget _inlineCount(int n, String label, VoidCallback? onTap, Color ink, Color soft) {
+    final text = Text.rich(TextSpan(children: [
+      TextSpan(text: '$n', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ink)),
+      TextSpan(text: ' $label', style: TextStyle(fontSize: 15, color: soft)),
+    ]));
+    if (onTap == null) return text;
+    return Semantics(button: true, child: Pressable.dim(onTap: onTap, child: text));
+  }
+
+  /// The stats of the open tab, as "value label" pairs in one line.
+  Widget _statsLine(Color ink, Color soft) {
+    final lang = widget.lang;
+    final stats = _manga ? widget.mangaStats : widget.animeStats;
+    final valueStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ink);
+    Widget pair(Widget value, String label) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [value, Text(' $label', style: TextStyle(fontSize: 15, color: soft))],
+        );
+    final items = _manga
+        ? [
+            pair(Text(_mean(stats), style: valueStyle), tr('profile_stat_mean', lang).toLowerCase()),
+            pair(CountUpText(_int(stats, 'chaptersRead'), style: valueStyle), tr('profile_chapters', lang).toLowerCase()),
+            pair(CountUpText(_int(stats, 'volumesRead'), style: valueStyle), tr('profile_stat_volumes', lang).toLowerCase()),
+          ]
+        : [
+            pair(Text(_mean(stats), style: valueStyle), tr('profile_stat_mean', lang).toLowerCase()),
+            pair(CountUpText(_int(stats, 'episodesWatched'), style: valueStyle), tr('profile_episodes', lang).toLowerCase()),
+            pair(CountUpText(_int(stats, 'minutesWatched') / 1440, fractionDigits: 1, style: valueStyle),
+                tr('profile_stat_days', lang).toLowerCase()),
+          ];
+    return Wrap(spacing: 18, runSpacing: 4, children: items);
+  }
+
+  /// Anime / Manga, edge to edge, the open one underlined in the accent.
+  Widget _tabs(BuildContext context) {
+    final lang = widget.lang;
+    final scheme = Theme.of(context).colorScheme;
+    Widget tab(String label, bool manga) {
       final selected = _manga == manga;
-      return Semantics(
-        button: true,
-        selected: selected,
-        child: GestureDetector(
-          onTap: () => setState(() => _manga = manga),
-          behavior: HitTestBehavior.opaque,
-          child: AnimatedContainer(
-            duration: AppMotion.of(context, AppMotion.short),
-            curve: AppMotion.standard,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-            decoration: BoxDecoration(
-              color: selected ? Colors.white : Colors.transparent,
-              borderRadius: BorderRadius.circular(20),
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: selected,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _manga = manga),
+            child: SizedBox(
+              height: 50,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  AnimatedDefaultTextStyle(
+                    duration: AppMotion.of(context, AppMotion.short),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: selected ? scheme.onSurface : context.colors.textSecondary,
+                    ),
+                    child: Text(label),
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    child: AnimatedOpacity(
+                      duration: AppMotion.of(context, AppMotion.short),
+                      opacity: selected ? 1 : 0,
+                      child: Container(
+                        width: 56,
+                        height: 4,
+                        decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(2)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: Text(label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  color: selected ? const Color(0xFF17131C) : Colors.white.withValues(alpha: 0.8),
-                )),
           ),
         ),
       );
     }
 
-    return _Glass(
-      shape: const StadiumBorder(),
-      tint: Colors.black.withValues(alpha: 0.22),
-      child: Padding(
-        padding: const EdgeInsets.all(3),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [option(tr('nav_anime', lang), false), option(tr('nav_manga', lang), true)],
-        ),
-      ),
-    );
-  }
-
-  // The strip's labels are one short word or two (the icons say the rest),
-  // so the three stats line up.
-  Widget _animeStrip(String lang) => _strip([
-        _StripStat(icon: Icons.star_rounded, color: const Color(0xFFF5A524), text: _mean(widget.animeStats),
-            label: tr('profile_stat_mean', lang)),
-        _StripStat(icon: Icons.play_circle_fill_rounded, color: const Color(0xFF3B82F6),
-            value: _int(widget.animeStats, 'episodesWatched'), label: tr('profile_episodes', lang)),
-        _StripStat(icon: Icons.access_time_filled_rounded, color: const Color(0xFF8B5CF6),
-            value: _int(widget.animeStats, 'minutesWatched') / 1440, fractionDigits: 1,
-            label: tr('profile_stat_days', lang)),
-      ]);
-
-  Widget _mangaStrip(String lang) => _strip([
-        _StripStat(icon: Icons.star_rounded, color: const Color(0xFFF5A524), text: _mean(widget.mangaStats),
-            label: tr('profile_stat_mean', lang)),
-        _StripStat(icon: Icons.menu_book_rounded, color: const Color(0xFF3B82F6),
-            value: _int(widget.mangaStats, 'chaptersRead'), label: tr('profile_chapters', lang)),
-        _StripStat(icon: Icons.library_books_rounded, color: const Color(0xFF8B5CF6),
-            value: _int(widget.mangaStats, 'volumesRead'), label: tr('profile_stat_volumes', lang)),
-      ]);
-
-  Widget _strip(List<Widget> stats) => _Glass(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final (i, stat) in stats.indexed) ...[
-                  if (i > 0) const SizedBox(width: 6),
-                  Expanded(child: stat),
-                ],
-              ],
-            ),
-          ),
-        ),
-      );
-}
-
-/// A stat in the glass strip: a coloured icon beside its value and label.
-/// [value] counts up the first time it shows; [text] is shown as is.
-class _StripStat extends StatelessWidget {
-  const _StripStat({
-    required this.icon,
-    required this.color,
-    required this.label,
-    this.value,
-    this.text,
-    this.fractionDigits = 0,
-  });
-
-  final IconData icon;
-  final Color color;
-  final String label;
-  final num? value;
-  final String? text;
-  final int fractionDigits;
-
-  static const _valueHeight = 22.0;
-
-  @override
-  Widget build(BuildContext context) {
-    const valueStyle = TextStyle(fontSize: 17, height: 1.2, fontWeight: FontWeight.bold, color: Colors.white);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 20, color: color),
-        const SizedBox(width: 7),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // A fixed height, so a long value that shrinks to fit doesn't
-              // lift its label above the others.
-              SizedBox(
-                height: _valueHeight,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: text != null
-                      ? Text(text!, style: valueStyle)
-                      : CountUpText(value!, fractionDigits: fractionDigits, style: valueStyle),
-                ),
-              ),
-              const SizedBox(height: 2),
-              // Shrinks a little on a narrow phone rather than wrap.
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(label,
-                    maxLines: 1,
-                    style: TextStyle(fontSize: 11.5, height: 1.2, color: Colors.white.withValues(alpha: 0.72))),
-              ),
-            ],
-          ),
-        ),
-      ],
+    return DecoratedBox(
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor))),
+      child: Row(children: [tab(tr('nav_anime', lang), false), tab(tr('nav_manga', lang), true)]),
     );
   }
 }
 
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    required this.label,
-    required this.primary,
-    this.icon,
-    this.trailing,
-    this.onPressed,
-  });
+/// An outlined pill, or filled in the page's ink for the main action.
+class _PillButton extends StatelessWidget {
+  const _PillButton({required this.label, required this.filled, this.icon, this.trailing, this.onPressed});
 
   final String label;
-  final bool primary;
+  final bool filled;
   final IconData? icon;
   final Widget? trailing;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final foreground = primary ? const Color(0xFF17131C) : Colors.white;
-    final content = SizedBox(
-      height: 52,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (icon != null) ...[Icon(icon, size: 18, color: foreground), const SizedBox(width: 6)],
-          Flexible(
-            child: Text(label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: foreground)),
-          ),
-          if (trailing != null) ...[const SizedBox(width: 2), trailing!],
-        ],
-      ),
-    );
+    final scheme = Theme.of(context).colorScheme;
+    final page = Theme.of(context).scaffoldBackgroundColor;
+    final foreground = filled ? page : scheme.onSurface;
     return Semantics(
       button: true,
       enabled: onPressed != null,
       child: Pressable(
         onTap: onPressed,
-        child: primary
-            ? DecoratedBox(
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(26)),
-                child: content,
-              )
-            : _Glass(shape: const StadiumBorder(), child: content),
+        child: Container(
+          height: _actionHeight,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: filled ? scheme.onSurface : Colors.transparent,
+            borderRadius: BorderRadius.circular(_actionHeight / 2),
+            border: filled ? null : Border.all(color: scheme.outline),
+          ),
+          child: IconTheme.merge(
+            data: IconThemeData(color: foreground, size: 16),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[Icon(icon), const SizedBox(width: 6)],
+                Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: foreground)),
+                if (trailing != null) ...[const SizedBox(width: 2), trailing!],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Frosted glass over the card's banner: blurred, lightly tinted, with a
-/// thin bright rim. Shares the banner read with its siblings through the
-/// card's [BackdropGroup].
-class _Glass extends StatelessWidget {
-  const _Glass({required this.shape, required this.child, this.tint});
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({required this.icon, required this.tooltip, required this.onPressed});
 
-  final ShapeBorder shape;
-  final Widget child;
-  final Color? tint;
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return ClipPath(
-      clipper: ShapeBorderClipper(shape: shape),
-      child: BackdropFilter.grouped(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            color: tint ?? Colors.white.withValues(alpha: 0.12),
-            shape: switch (shape) {
-              final OutlinedBorder outlined =>
-                outlined.copyWith(side: BorderSide(color: Colors.white.withValues(alpha: 0.24))),
-              _ => shape,
-            },
-          ),
-          child: child,
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: Pressable(
+        onTap: onPressed,
+        child: Container(
+          width: _actionHeight,
+          height: _actionHeight,
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: scheme.outline)),
+          child: Icon(icon, size: 18, color: scheme.onSurface),
         ),
       ),
     );

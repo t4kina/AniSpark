@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
 import '../theme/app_motion.dart';
+import 'profile/profile_card.dart';
 
 /// Shimmering placeholder shown in place of content that is still loading,
 /// shaped like that content so the layout doesn't jump when it arrives.
@@ -303,32 +304,52 @@ class PeopleSkeleton extends StatelessWidget {
 /// Placeholder for a profile page: its card, then the start of what is
 /// under it. [topGap] is the room the page leaves above the card.
 class ProfileSkeleton extends StatelessWidget {
-  const ProfileSkeleton({super.key, this.topGap = 8});
-
-  final double topGap;
+  const ProfileSkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) => Skeleton(
-        child: SingleChildScrollView(
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + topGap, 16, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SkeletonBox(height: 320, radius: 32),
-              const SizedBox(height: 28),
-              const SkeletonBox(width: 120, height: 16),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  for (var i = 0; i < 3; i++) ...[
-                    if (i > 0) const SizedBox(width: 10),
-                    const Expanded(child: SkeletonBox(height: 150, radius: 8)),
-                  ],
-                ],
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final avatar = ProfileCard.avatarRect(context);
+    return Skeleton(
+      child: SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        child: Stack(
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // The banner, edge to edge from the top, as the card has it.
+                SkeletonBox(height: ProfileCard.bannerHeight(context), radius: 0),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(16, avatar.bottom - ProfileCard.bannerHeight(context) + 20, 16, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SkeletonBox(width: 150, height: 20),
+                      const SizedBox(height: 8),
+                      const SkeletonBox(width: 90, height: 14),
+                      const SizedBox(height: 16),
+                      const SkeletonBox(width: 230, height: 14),
+                      const SizedBox(height: 28),
+                      Row(
+                        children: [
+                          for (var i = 0; i < 3; i++) ...[
+                            if (i > 0) const SizedBox(width: 10),
+                            const Expanded(child: SkeletonBox(height: 150, radius: 8)),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            Positioned.fromRect(
+              rect: avatar,
+              child: SkeletonBox(height: avatar.height, radius: avatar.height / 2),
+            ),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }

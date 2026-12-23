@@ -239,31 +239,25 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
                 mangaStats: mangaStats,
                 scoreFormat: scoreFormat,
                 onCountTap: (type) => MainNavigation.navigateToTab(type == 'MANGA' ? 1 : 0),
-                cornerButton: ProfileCard.roundButton(
-                  icon: Icons.settings_outlined,
-                  tooltip: tr('tooltip_settings', lang),
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                  ),
-                ),
                 actions: [
-                  // Two counts side by side, so both glass: white is for the
-                  // one action a card leads with (Follow on a friend's).
                   ProfileCard.secondaryButton(
-                    label: '$_followersCount ${tr('followers', lang)}',
-                    onPressed: () => _showFollowSheet(
+                    label: tr('settings', lang),
+                    icon: Icons.settings_outlined,
+                    onPressed: () => Navigator.push(
                       context,
-                      tr('followers', lang),
-                      preloaded: _followersToShow,
-                      expected: _followersCount,
+                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
                     ),
                   ),
-                  ProfileCard.secondaryButton(
-                    label: '$_followingCount ${tr('following', lang)}',
-                    onPressed: () => _showFollowSheet(context, tr('following', lang), preloaded: _following),
-                  ),
                 ],
+                followingCount: _followingCount,
+                followersCount: _followersCount,
+                onFollowingTap: () => _showFollowSheet(context, tr('following', lang), preloaded: _following),
+                onFollowersTap: () => _showFollowSheet(
+                  context,
+                  tr('followers', lang),
+                  preloaded: _followersToShow,
+                  expected: _followersCount,
+                ),
               ),
             ),
 

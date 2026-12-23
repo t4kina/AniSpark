@@ -1,3 +1,4 @@
+import 'package:anispark/widgets/app_image.dart';
 import 'package:anispark/widgets/blurred_backdrop.dart';
 import 'package:anispark/widgets/profile/avatar_viewer.dart';
 import 'package:anispark/widgets/profile/profile_card.dart';
@@ -54,33 +55,47 @@ void main() {
   Iterable<String> networkImages(WidgetTester tester) =>
       tester.widgetList<CachedNetworkImage>(find.byType(CachedNetworkImage)).map((image) => image.imageUrl);
 
-  testWidgets('the banner dissolves into the page over a long, gentle stretch below everything', (tester) async {
-    await pumpCard(tester);
+  testWidgets('laid out like X: banner across the top, avatar on its edge, buttons under it at the right',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: ProfileCard(
+            name: 'Faye',
+            lang: 'en',
+            avatarUrl: _avatar,
+            bannerUrl: _banner,
+            animeStats: _animeStats,
+            mangaStats: _mangaStats,
+            actions: [ProfileCard.secondaryButton(label: 'Settings', onPressed: () {})],
+            followingCount: 8,
+            followersCount: 7,
+          ),
+        ),
+      ),
+    ));
+    await tester.pump();
 
-    final page = Theme.of(tester.element(find.byType(ProfileCard))).scaffoldBackgroundColor;
-    final fadeFinder = find.byWidgetPredicate((widget) =>
-        widget is DecoratedBox &&
-        widget.decoration is BoxDecoration &&
-        ((widget.decoration as BoxDecoration).gradient?.colors.last == page));
-    expect(fadeFinder, findsOneWidget);
-    final fade = tester.getRect(fadeFinder);
     final card = tester.getRect(find.byType(ProfileCard));
-    expect(fade.bottom, card.bottom);
-    expect(fade.height, closeTo(20, 0.5), reason: 'a short, soft fade');
+    final banner = tester.getRect(find.byType(AppImage));
+    expect(banner.top, card.top);
+    expect(banner.width, 800, reason: 'edge to edge');
+    expect(banner.height, closeTo(800 / 3, 0.5), reason: 'a thin banner, a third of the width');
 
-    final alphas = (tester.widget<DecoratedBox>(fadeFinder).decoration as BoxDecoration).gradient!.colors.map((c) => c.a).toList();
-    expect(alphas.first, 0);
-    expect(alphas.last, 1);
-    expect(alphas.length, greaterThanOrEqualTo(8));
-    expect(alphas[1], lessThan(0.05), reason: 'starts softly');
-    expect(alphas[alphas.length - 2], greaterThan(0.95), reason: 'ends softly, with no edge');
+    final avatar = tester.getRect(find.byType(CircleAvatar));
+    expect(avatar.top, lessThan(banner.bottom));
+    expect(avatar.bottom, greaterThan(banner.bottom), reason: 'sitting on the banner edge');
 
-    final textBottoms = [
-      for (final text in find.descendant(of: find.byType(ProfileCard), matching: find.byType(Text)).evaluate())
-        tester.getRect(find.byElementPredicate((element) => element == text)).bottom,
-    ];
-    expect(fade.top, greaterThanOrEqualTo(textBottoms.reduce((a, b) => a > b ? a : b) + 16),
-        reason: 'the banner stays whole past everything on it, and only then fades');
+    final settings = tester.getRect(find.text('Settings'));
+    expect(settings.top, greaterThan(banner.bottom), reason: 'under the banner, not on it');
+    expect(settings.right, greaterThan(700), reason: 'at the right');
+
+    expect(find.text('8 Following', findRichText: true), findsOneWidget);
+    expect(find.text('7 Followers', findRichText: true), findsOneWidget);
+    expect(find.text('@Faye'), findsOneWidget);
   });
 
   testWidgets('pulled down past the top, the background stretches up instead of leaving a gap', (tester) async {
@@ -114,7 +129,7 @@ void main() {
     final pulled = tester.getRect(find.byType(BlurredBackdrop));
     expect(card.top, greaterThan(20), reason: 'the page was pulled down');
     expect(pulled.top, lessThanOrEqualTo(0.5), reason: 'the background reaches the top of the screen');
-    expect(pulled.bottom, closeTo(card.bottom, 0.5));
+    expect(pulled.bottom, closeTo(card.top + resting.height, 0.5), reason: 'it still ends where it did');
     await gesture.up();
     await tester.pumpAndSettle();
     expect(tester.getRect(find.byType(BlurredBackdrop)), resting, reason: 'and settles back');
@@ -182,14 +197,14 @@ void main() {
     expect(find.text('7.8'), findsNothing);
   });
 
-  testWidgets('every stat label stays on one line, even on a narrow phone', (tester) async {
+  testWidgets('the stats read as value and label in a line, and wrap rather than overflow on a narrow phone',
+      (tester) async {
     await pumpCard(tester, width: 320);
 
-    final labels = ['Mean score', 'Episodes', 'Days'];
-    final heights = [for (final label in labels) tester.getSize(find.text(label)).height];
-    expect(heights.toSet(), hasLength(1), reason: 'a wrapped label is taller: $heights');
-    final tops = [for (final label in labels) tester.getTopLeft(find.text(label)).dy];
-    expect(tops.toSet(), hasLength(1), reason: 'the labels line up: $tops');
+    expect(tester.takeException(), isNull);
+    for (final label in [' mean score', ' episodes', ' days']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
   });
 
   testWidgets('the anime and manga counts open their lists', (tester) async {
