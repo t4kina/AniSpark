@@ -116,7 +116,7 @@ class ProfileCard extends StatefulWidget {
       _PillButton(label: label, icon: icon, trailing: trailing, onPressed: onPressed, filled: false);
 
   /// The room above whatever the page shows right after the card.
-  static const followingGap = 28.0;
+  static const followingGap = 24.0;
 
   @override
   State<ProfileCard> createState() => _ProfileCardState();
