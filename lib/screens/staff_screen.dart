@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/status_bar_scroll_to_top.dart';
 import '../providers/settings_provider.dart';
 import '../services/api_cache.dart';
 import '../services/people_api.dart';
@@ -190,7 +191,7 @@ class _StaffScreenState extends State<StaffScreen> with PagedLoading {
   @override
   Widget build(BuildContext context) {
     final lang = context.watch<SettingsProvider>().language;
-    return Scaffold(
+    return StatusBarScrollToTop(controller: _scroll, child: Scaffold(
       body: Stack(
         children: [
           // A photo flying here lands on the placeholder: it stays until
@@ -214,7 +215,7 @@ class _StaffScreenState extends State<StaffScreen> with PagedLoading {
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _body(String lang, {required bool arrived}) {

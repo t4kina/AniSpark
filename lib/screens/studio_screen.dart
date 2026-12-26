@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/status_bar_scroll_to_top.dart';
 import '../providers/settings_provider.dart';
 import '../services/api_cache.dart';
 import '../services/people_api.dart';
@@ -146,7 +147,7 @@ class _StudioScreenState extends State<StudioScreen> with PagedLoading {
     final name = studio != null && studio.name.isNotEmpty ? studio.name : widget.name ?? '';
     // Loading, failed and loaded are whole pages, app bar included, so they
     // cross-fade; only the loaded one scrolls with [_scroll] and refreshes.
-    return Scaffold(
+    return StatusBarScrollToTop(controller: _scroll, child: Scaffold(
       body: FadeSwitcher(
         child: switch ((studio, _loading)) {
           (final StudioDetail studio, _) => AppRefreshIndicator(
@@ -177,7 +178,7 @@ class _StudioScreenState extends State<StudioScreen> with PagedLoading {
             ),
         },
       ),
-    );
+    ));
   }
 
   Widget _page(

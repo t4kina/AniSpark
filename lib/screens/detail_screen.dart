@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
+import '../widgets/status_bar_scroll_to_top.dart';
 import '../services/anilist_service.dart';
 import '../services/api_cache.dart';
 import '../services/auth_service.dart';
@@ -240,7 +241,7 @@ class _DetailScreenState extends State<DetailScreen> {
     // the app's accent colour, like every other screen.
     return KeyedSubtree(
       key: const ValueKey('page'),
-      child: Scaffold(
+      child: StatusBarScrollToTop(controller: _scroll, child: Scaffold(
         body: Stack(
           children: [
             // What the data fills in cascades in when it arrives, and not
@@ -283,7 +284,7 @@ class _DetailScreenState extends State<DetailScreen> {
             _buildOverlayButtons(context, d, settings.language),
           ],
         ),
-      ),
+      )),
     );
   }
 

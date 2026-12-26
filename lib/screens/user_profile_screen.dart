@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../widgets/status_bar_scroll_to_top.dart';
 import '../utils/external_url.dart';
 import '../providers/settings_provider.dart';
 import '../services/anilist_service.dart';
@@ -215,7 +216,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   Widget build(BuildContext context) {
     final lang = context.watch<SettingsProvider>().language;
 
-    return Scaffold(
+    return StatusBarScrollToTop(controller: _scroll, child: Scaffold(
       body: Stack(
         children: [
           // An avatar flying here lands on the placeholder: it stays until
@@ -243,7 +244,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   /// Unfollow (when following), block and report; the last two are done

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../widgets/status_bar_scroll_to_top.dart';
 import '../providers/settings_provider.dart';
 import '../services/anilist_service.dart';
 import '../services/api_cache.dart';
@@ -163,7 +164,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
   Widget build(BuildContext context) {
     final isFav = _data?.isFavourite == true;
     final lang = context.watch<SettingsProvider>().language;
-    return Scaffold(
+    return StatusBarScrollToTop(controller: _scroll, child: Scaffold(
       body: Stack(
         children: [
           // A photo flying here lands on the placeholder: it stays until
@@ -211,7 +212,7 @@ class _CharacterScreenState extends State<CharacterScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   /// Shaped like the loaded page (the photo with the name over its bottom,

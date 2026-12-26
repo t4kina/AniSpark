@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../widgets/status_bar_scroll_to_top.dart';
 import '../services/auth_service.dart';
 import '../services/social_api.dart';
 import '../providers/settings_provider.dart';
@@ -402,7 +403,7 @@ class _FeedScreenState extends State<FeedScreen>
       );
     }
 
-    return Scaffold(
+    return StatusBarScrollToTop(controller: _scrollController, child: Scaffold(
       appBar: AppBar(
         title: Pressable.dim(
           onTap: _showFeedPicker,
@@ -422,7 +423,7 @@ class _FeedScreenState extends State<FeedScreen>
         actions: _appBarActions(lang),
       ),
       body: FadeSwitcher(child: _body(lang)),
-    );
+    ));
   }
 
   /// The skeleton, error, empty message or cards, each keyed so the switch

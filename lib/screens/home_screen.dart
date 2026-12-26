@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/status_bar_scroll_to_top.dart';
 import '../services/anilist_service.dart';
 import '../services/api_cache.dart';
 import '../services/auth_service.dart';
@@ -238,7 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final lang = context.watch<SettingsProvider>().language;
-    return Scaffold(
+    return StatusBarScrollToTop(controller: _scroll, child: Scaffold(
       appBar: AppBar(
         title: Text(
           tr('nav_discover', lang),
@@ -277,7 +278,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   // Each row has its own hero scope: one media can be in several rows, and

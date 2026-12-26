@@ -3,6 +3,7 @@ import 'dart:math' show max;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/status_bar_scroll_to_top.dart';
 import '../providers/settings_provider.dart';
 import '../services/api_cache.dart';
 import '../services/discover_api.dart';
@@ -311,7 +312,7 @@ class _SeasonScreenState extends State<SeasonScreen> {
     final lang = context.watch<SettingsProvider>().language;
     final canGoBack = _season.isAfter(_firstSeason);
     final canGoForward = _season.isBefore(_lastSeason);
-    return Scaffold(
+    return StatusBarScrollToTop(controller: _scroll, child: Scaffold(
       appBar: AppBar(
         title: Text(
           _seasonLabel(lang),
@@ -339,7 +340,7 @@ class _SeasonScreenState extends State<SeasonScreen> {
           Expanded(child: _buildContent(lang)),
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildSortMenu(String lang) => IconButton(

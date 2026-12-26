@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:provider/provider.dart';
+import '../widgets/status_bar_scroll_to_top.dart';
 import '../providers/media_list_store.dart';
 import '../services/auth_service.dart';
 import '../screens/detail_screen.dart';
@@ -70,6 +71,7 @@ class _ListTabScreen extends StatefulWidget {
 }
 
 class _ListTabScreenState extends State<_ListTabScreen> {
+  final _scroll = ScrollController();
   final _searchController = TextEditingController();
   String _searchQuery = '';
   _SortMode _sortMode = _SortMode.lastUpdated;
@@ -100,6 +102,7 @@ class _ListTabScreenState extends State<_ListTabScreen> {
 
   @override
   void dispose() {
+    _scroll.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -164,7 +167,7 @@ class _ListTabScreenState extends State<_ListTabScreen> {
     final avatar = auth.user?['avatar']?['large'] as String?;
     final title = widget.type == 'ANIME' ? tr('nav_anime', lang) : tr('nav_manga', lang);
 
-    return Scaffold(
+    return StatusBarScrollToTop(controller: _scroll, child: Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
         leading: _ProfileAvatarButton(avatar: avatar, name: auth.user?['name'] as String?, lang: lang),
@@ -246,6 +249,7 @@ class _ListTabScreenState extends State<_ListTabScreen> {
           ),
           Expanded(
             child: _MediaList(
+              scrollController: _scroll,
               type: widget.type,
               searchQuery: _searchQuery,
               sortMode: _sortMode,
@@ -254,7 +258,7 @@ class _ListTabScreenState extends State<_ListTabScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -265,7 +269,9 @@ class _MediaList extends StatefulWidget {
   final String searchQuery;
   final _SortMode sortMode;
   final Set<String> activeGenres;
-  const _MediaList({required this.type, this.searchQuery = '', this.sortMode = _SortMode.lastUpdated, this.activeGenres = const {}});
+  /// Owned by the tab, whose Scaffold scrolls it to the top from the status bar.
+  final ScrollController scrollController;
+  const _MediaList({required this.type, required this.scrollController, this.searchQuery = '', this.sortMode = _SortMode.lastUpdated, this.activeGenres = const {}});
 
   @override
   State<_MediaList> createState() => _MediaListState();
@@ -306,7 +312,7 @@ class _MediaListState extends State<_MediaList>
   };
 
   AuthService? _auth;
-  final _scrollController = ScrollController();
+  ScrollController get _scrollController => widget.scrollController;
   late final VoidCallback _stopReselectListener;
 
   /// This list's index in the bottom navigation.
@@ -333,7 +339,6 @@ class _MediaListState extends State<_MediaList>
     _auth?.removeListener(_onAuthChanged);
     listRefreshNotifier.removeListener(_onRefreshRequested);
     _stopReselectListener();
-    _scrollController.dispose();
     super.dispose();
   }
 

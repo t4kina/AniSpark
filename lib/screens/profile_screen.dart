@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../widgets/status_bar_scroll_to_top.dart';
 import '../widgets/dev_badge.dart';
 import '../providers/settings_provider.dart';
 import '../services/auth_service.dart';
@@ -219,7 +220,7 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
     final avatar = user['avatar']?['large'] as String?;
     final name = user['name'] as String? ?? tr('feed_unknown', lang);
 
-    return Scaffold(
+    return StatusBarScrollToTop(controller: _scrollController, child: Scaffold(
       body: Stack(
         children: [
           AppRefreshIndicator(
@@ -366,7 +367,7 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
       ),
         ],
       ),
-    );
+    ));
   }
 
   /// [expected] is how many people the sheet will list once it has loaded

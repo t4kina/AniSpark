@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/status_bar_scroll_to_top.dart';
 import '../widgets/dev_badge.dart';
 import '../providers/settings_provider.dart';
 import '../services/anilist_service.dart' show AniListRequestException;
@@ -310,7 +311,7 @@ class _ActivityThreadScreenState extends State<ActivityThreadScreen> {
     final loggedIn = context.watch<AuthService>().isLoggedIn;
     final activity = _activity;
     final isLocked = activity?['isLocked'] == true;
-    return Scaffold(
+    return StatusBarScrollToTop(controller: _scrollController, child: Scaffold(
       appBar: AppBar(title: Text(tr('social_thread_title', lang))),
       body: Column(
         children: [
@@ -326,7 +327,7 @@ class _ActivityThreadScreenState extends State<ActivityThreadScreen> {
                   ),
         ],
       ),
-    );
+    ));
   }
 
   /// The thread or a placeholder; each is keyed so switching between them

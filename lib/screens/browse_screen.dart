@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/status_bar_scroll_to_top.dart';
 import '../providers/settings_provider.dart';
 import '../services/api_cache.dart';
 import '../services/browse_api.dart';
@@ -294,7 +295,7 @@ class _BrowseScreenState extends State<BrowseScreen> with PagedLoading<BrowseScr
   @override
   Widget build(BuildContext context) {
     final lang = context.watch<SettingsProvider>().language;
-    return Scaffold(
+    return StatusBarScrollToTop(controller: _scroll, child: Scaffold(
       appBar: AppBar(
         title: Text(
           widget.title,
@@ -311,7 +312,7 @@ class _BrowseScreenState extends State<BrowseScreen> with PagedLoading<BrowseScr
         ),
       ),
       body: FadeSwitcher(child: _buildState(lang)),
-    );
+    ));
   }
 
   Widget _buildFilterBar(String lang) {
