@@ -94,6 +94,9 @@ void main() {
   testWidgets('favourite covers fly with tags unique to the profile', (tester) async {
     await pumpProfile(tester);
     await tester.pumpAndSettle();
+    // Down to the favourites, under the header.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+    await tester.pumpAndSettle();
 
     final tags = tester.widgetList<Hero>(find.byType(Hero)).map((hero) => hero.tag).toList();
     // Besides the covers, only the avatar, which flies into its viewer
