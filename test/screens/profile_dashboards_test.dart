@@ -18,6 +18,7 @@ class _StatsAuth extends FakeAuthService {
           'statistics': {
             'anime': {
               'count': 3,
+              'meanScore': 77.0,
               'scores': animeScores,
               'genres': [
                 {'genre': 'Drama', 'count': 5, 'meanScore': 70.0},
@@ -35,6 +36,7 @@ class _StatsAuth extends FakeAuthService {
   /// Favourites the cached profile has.
   List<dynamic> favoriteAnime = const [];
   List<dynamic> favoriteManga = const [];
+  Map<String, dynamic> activityDays = const {};
 
   @override
   Map<String, dynamic>? get profileExtras => {
@@ -44,7 +46,7 @@ class _StatsAuth extends FakeAuthService {
         'favoriteCharacters': const [],
         'followersCount': 0,
         'followingCount': 0,
-        'activityDays': const <String, dynamic>{},
+        'activityDays': activityDays,
         'following': const [],
       };
 }
@@ -63,7 +65,8 @@ Future<void> _pumpProfile(WidgetTester tester, _StatsAuth auth) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _expand(WidgetTester tester, String title) async {
+/// Opens the summary card titled [title] on its full chart.
+Future<void> _open(WidgetTester tester, String title) async {
   await tester.tap(find.text(title));
   await tester.pumpAndSettle();
 }
@@ -110,6 +113,60 @@ void main() {
         reason: 'what follows sits a short way after the header');
   });
 
+  testWidgets('the summary cards say the most at a glance', (tester) async {
+    final today = DateTime.now();
+    final key = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+    final auth = _StatsAuth(scoreFormat: 'POINT_10_DECIMAL', animeScores: [
+      {'score': 80, 'count': 3},
+      {'score': 90, 'count': 1},
+    ])
+      ..activityDays = {key: 2};
+    await _pumpProfile(tester, auth);
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('SUMMARY'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget, reason: 'one day active this week');
+    expect(find.text('day active'), findsOneWidget);
+    expect(find.text('Drama'), findsNWidgets(2), reason: 'the top genre, and first in the legend');
+    expect(find.text('7.7'), findsNWidgets(2), reason: "the mean score, in the header's stats and on its card");
+    expect(find.text('Most given: 8.0'), findsOneWidget);
+    expect(find.text('2020–2024'), findsOneWidget, reason: 'the era with most titles');
+  });
+
+  testWidgets('the cards follow the tab, and say when a media has nothing', (tester) async {
+    await _pumpProfile(
+      tester,
+      _StatsAuth(scoreFormat: 'POINT_10', animeScores: const [], mangaGenres: [
+        {'genre': 'Horror', 'count': 3, 'meanScore': 80.0},
+      ]),
+    );
+    expect(find.text('Horror'), findsNothing);
+
+    await tester.tap(find.text('Manga').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Horror'), findsNWidgets(2));
+    expect(find.text('3 manga'), findsOneWidget);
+    expect(find.text('No data'), findsNWidgets(2), reason: 'no manga scores nor eras');
+  });
+
+  testWidgets('the cards fit a narrow phone', (tester) async {
+    final today = DateTime.now();
+    final key = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+    final auth = _StatsAuth(scoreFormat: 'POINT_10_DECIMAL', animeScores: [
+      for (var score = 10; score <= 100; score += 10) {'score': score, 'count': score},
+    ])
+      ..activityDays = {key: 5};
+    tester.view.physicalSize = const Size(320, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(appWith(const ProfileScreen(), cache: ApiCache(MemoryCacheStore()), auth: auth));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Scores'), findsOneWidget);
+  });
+
   testWidgets('score bars are labelled once each, in the user\'s score format', (tester) async {
     await _pumpProfile(
       tester,
@@ -117,7 +174,7 @@ void main() {
         for (final score in [60, 65, 70, 75, 100]) {'score': score, 'count': 2},
       ]),
     );
-    await _expand(tester, 'SCORE DISTRIBUTION');
+    await _open(tester, 'Scores');
 
     expect(tester.takeException(), isNull);
     for (final label in ['6.0', '6.5', '7.0', '7.5', '10.0']) {
@@ -134,7 +191,7 @@ void main() {
         {'score': 100, 'count': 2},
       ]),
     );
-    await _expand(tester, 'SCORE DISTRIBUTION');
+    await _open(tester, 'Scores');
 
     final highest = tester.getTopLeft(find.text('10.0')).dy;
     final middle = tester.getTopLeft(find.text('8.5')).dy;
@@ -152,7 +209,7 @@ void main() {
         {'score': 90, 'count': 3},
       ]),
     );
-    await _expand(tester, 'SCORE DISTRIBUTION');
+    await _open(tester, 'Scores');
 
     expect(find.text('65'), findsOneWidget);
     expect(find.text('90'), findsOneWidget);
@@ -165,49 +222,39 @@ void main() {
         for (var score = 61; score <= 80; score++) {'score': score, 'count': 1},
       ]),
     );
-    await _expand(tester, 'SCORE DISTRIBUTION');
+    await _open(tester, 'Scores');
 
     expect(find.text('7.0'), findsOneWidget, reason: '61–70');
     expect(find.text('8.0'), findsOneWidget, reason: '71–80');
     expect(find.text('6.1'), findsNothing);
   });
 
-  testWidgets('genre means use the score format and a missing list says so', (tester) async {
+  testWidgets('genre means use the score format', (tester) async {
     await _pumpProfile(
       tester,
       _StatsAuth(scoreFormat: 'POINT_10_DECIMAL', animeScores: const []),
     );
-    await _expand(tester, 'ANIME GENRES');
+    await _open(tester, 'Genres');
 
     expect(find.text('5 anime  ·  7.0 ★'), findsOneWidget);
     expect(find.text('2 anime  ·  8.5 ★'), findsOneWidget);
-    expect(find.text('No data'), findsOneWidget, reason: 'the manga genres card, with no manga');
   });
 
-  testWidgets('the activity graph opens on the latest weeks', (tester) async {
+  testWidgets('the activity card opens a year of activity on the latest weeks', (tester) async {
     await _pumpProfile(
       tester,
       _StatsAuth(scoreFormat: 'POINT_10_DECIMAL', animeScores: const []),
     );
-
     final heatmap = find.byWidgetPredicate(
         (w) => w is CustomPaint && w.painter.runtimeType.toString() == '_HeatmapPainter');
+    expect(heatmap, findsNothing, reason: 'the profile shows the week alone');
+
+    await _open(tester, 'Activity');
+
     final rect = tester.getRect(heatmap);
     final screenWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
     expect(rect.width, greaterThan(screenWidth), reason: 'a year is wider than the screen');
     expect(rect.right, lessThanOrEqualTo(screenWidth), reason: 'today is visible without scrolling');
-  });
-
-  testWidgets('the activity legend has room above the genre cards', (tester) async {
-    await _pumpProfile(
-      tester,
-      _StatsAuth(scoreFormat: 'POINT_10_DECIMAL', animeScores: const []),
-    );
-
-    final legend = tester.getRect(find.text('More'));
-    final genres = tester.getRect(
-        find.ancestor(of: find.text('ANIME GENRES'), matching: find.byType(Container)).last);
-    expect(genres.top - legend.bottom, greaterThanOrEqualTo(24));
   });
 
   testWidgets('eras are listed newest first with their counts', (tester) async {
@@ -215,10 +262,10 @@ void main() {
       tester,
       _StatsAuth(scoreFormat: 'POINT_10_DECIMAL', animeScores: const []),
     );
-    await _expand(tester, 'TITLES BY ERA');
+    await _open(tester, 'Eras');
 
     final early = tester.getTopLeft(find.text('1995–1999'));
-    final late = tester.getTopLeft(find.text('2020–2024'));
+    final late = tester.getTopLeft(find.text('2020–2024').last);
     expect(late.dy, lessThan(early.dy));
     expect(find.text('4'), findsOneWidget);
   });
@@ -238,7 +285,7 @@ void main() {
         ))
         .widthFactor!;
 
-    await tester.tap(find.text('SCORE DISTRIBUTION'));
+    await tester.tap(find.text('Scores'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 90));
