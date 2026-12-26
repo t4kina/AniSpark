@@ -363,7 +363,7 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 24, 16, 10),
-                child: Text(tr('stats_summary', lang),
+                child: Text(tr('stats_title', lang),
                     style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
