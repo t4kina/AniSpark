@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:anispark/screens/character_screen.dart';
 import 'package:anispark/services/api_cache.dart';
+import 'package:anispark/widgets/people/info_pill.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -50,6 +51,24 @@ void main() {
     expect(find.text('Spike Spiegel'), findsOneWidget);
     expect(find.text(loadErrorText), findsNothing);
     expect(offline.requests, 1, reason: 'cached data is still revalidated');
+  });
+
+  testWidgets('the pills under the photo leave it room', (tester) async {
+    await cache.write('anon:character:1', {
+      'id': 1,
+      'isFavourite': false,
+      'name': {'full': 'Spike Spiegel'},
+      'gender': 'Male',
+      'media': {'nodes': []},
+    });
+
+    await tester.pumpWidget(screenApp(const CharacterScreen(characterId: 1), cache: cache));
+    await tester.pump();
+
+    final adapter = find.ancestor(of: find.text('Spike Spiegel'), matching: find.byType(SliverToBoxAdapter)).first;
+    final photo = tester.getRect(find.byWidget(tester.widget<SliverToBoxAdapter>(adapter).child!));
+    final pill = tester.getRect(find.byType(InfoPill).first);
+    expect(pill.top - photo.bottom, greaterThanOrEqualTo(16));
   });
 
   testWidgets('a photo that flies here lands on the photo the page was opened with, then on the loaded one',

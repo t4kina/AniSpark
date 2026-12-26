@@ -11,6 +11,7 @@ import '../utils/review_text.dart';
 import '../utils/translations.dart' show tr;
 import '../widgets/motion/arrival_builder.dart';
 import '../widgets/motion/collapsing_title_bar.dart';
+import '../theme/app_layout.dart';
 import '../widgets/motion/cover_hero.dart';
 import '../widgets/motion/fade_switcher.dart';
 import '../widgets/motion/pop_on_change.dart';
@@ -231,7 +232,8 @@ class _CharacterScreenState extends State<CharacterScreen> {
         // The photo and name the page was opened with, where they will be.
         _photoCard(image: widget.imageUrl, name: widget.name),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          // Room under the photo, as the loaded page has it.
+          padding: const EdgeInsets.fromLTRB(16, AppSpace.lg, 16, 0),
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -345,7 +347,8 @@ class _CharacterScreenState extends State<CharacterScreen> {
         if (gender != null || age != null || bloodType != null || dobStr != null)
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              // Room under the photo, so the pills don't crowd its edge.
+              padding: const EdgeInsets.fromLTRB(16, AppSpace.lg, 16, 0),
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
