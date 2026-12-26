@@ -41,6 +41,7 @@ class ProfileCard extends StatefulWidget {
     this.onFollowingTap,
     this.onFollowersTap,
     this.onCountTap,
+    this.onMediaChanged,
     this.scrollController,
   });
 
@@ -77,6 +78,10 @@ class ProfileCard extends StatefulWidget {
 
   /// Tapping "N anime" / "N manga" under the name, with `ANIME` or `MANGA`.
   final ValueChanged<String>? onCountTap;
+
+  /// Told when the Anime / Manga tab changes, with true for Manga, so the
+  /// page can follow it (its favourites, say).
+  final ValueChanged<bool>? onMediaChanged;
 
   /// The scroll view the card heads. Pulled down past its top, the banner
   /// stretches up to fill the room instead of leaving a gap above it.
@@ -457,7 +462,11 @@ class _ProfileCardState extends State<ProfileCard> {
           selected: selected,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() => _manga = manga),
+            onTap: () {
+              if (_manga == manga) return;
+              setState(() => _manga = manga);
+              widget.onMediaChanged?.call(manga);
+            },
             child: SizedBox(
               height: 50,
               child: Stack(

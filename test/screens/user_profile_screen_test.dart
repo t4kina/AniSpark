@@ -128,6 +128,36 @@ void main() {
     await tester.pump();
   });
 
+  testWidgets("a friend's favourites follow the tab, and stay put on Manga without favourite manga", (tester) async {
+    Map<String, dynamic> media(int id, String title) => {
+          'id': id,
+          'title': {'romaji': title, 'english': title},
+          'coverImage': {'large': null},
+        };
+    await cache.write('anon:profile:7', {
+      'id': 7,
+      'name': 'Faye Valentine',
+      'isFollowing': false,
+      'isFollower': false,
+      'statistics': {
+        'anime': {'count': 5},
+      },
+      'favourites': {
+        'anime': {'nodes': [media(1, 'Cowboy Bebop')]},
+        'manga': {'nodes': [media(2, 'Vagabond')]},
+      },
+    });
+    await pumpProfile(tester);
+    expect(find.text('FAVORITE ANIME'), findsOneWidget);
+    expect(find.text('FAVORITE MANGA'), findsNothing, reason: 'one row of favourites, not two');
+
+    await tester.tap(find.text('Manga').first);
+    await tester.pumpAndSettle();
+    expect(find.text('FAVORITE MANGA'), findsOneWidget);
+    expect(find.text('Vagabond'), findsOneWidget);
+    expect(find.text('Cowboy Bebop'), findsNothing);
+  });
+
   testWidgets('the list sheet shows the shape of its rows, not a spinner, while it loads', (tester) async {
     await cache.write('anon:profile:7', {
       'id': 7,

@@ -32,10 +32,15 @@ class _StatsAuth extends FakeAuthService {
           },
         });
 
+  /// Favourites the cached profile has.
+  List<dynamic> favoriteAnime = const [];
+  List<dynamic> favoriteManga = const [];
+
   @override
   Map<String, dynamic>? get profileExtras => {
         'savedAt': DateTime.now().millisecondsSinceEpoch,
-        'favoriteAnime': const [],
+        'favoriteAnime': favoriteAnime,
+        'favoriteManga': favoriteManga,
         'favoriteCharacters': const [],
         'followersCount': 0,
         'followingCount': 0,
@@ -43,6 +48,12 @@ class _StatsAuth extends FakeAuthService {
         'following': const [],
       };
 }
+
+Map<String, dynamic> _favourite(int id, String title) => {
+      'id': id,
+      'title': {'romaji': title, 'english': title},
+      'coverImage': {'large': null},
+    };
 
 Future<void> _pumpProfile(WidgetTester tester, _StatsAuth auth) async {
   tester.view.physicalSize = const Size(800, 3000);
@@ -58,6 +69,34 @@ Future<void> _expand(WidgetTester tester, String title) async {
 }
 
 void main() {
+  testWidgets('the favourites follow the tab: Manga shows the favourite manga', (tester) async {
+    final auth = _StatsAuth(scoreFormat: 'POINT_10', animeScores: const [])
+      ..favoriteAnime = [_favourite(1, 'Frieren')]
+      ..favoriteManga = [_favourite(2, 'Berserk')];
+    await _pumpProfile(tester, auth);
+    expect(find.text('FAVORITE ANIME'), findsOneWidget);
+    expect(find.text('Frieren'), findsOneWidget);
+    expect(find.text('Berserk'), findsNothing);
+
+    await tester.tap(find.text('Manga').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('FAVORITE MANGA'), findsOneWidget);
+    expect(find.text('Berserk'), findsOneWidget);
+    expect(find.text('Frieren'), findsNothing);
+  });
+
+  testWidgets('without favourite manga, Manga leaves the favourite anime as they are', (tester) async {
+    final auth = _StatsAuth(scoreFormat: 'POINT_10', animeScores: const [])..favoriteAnime = [_favourite(1, 'Frieren')];
+    await _pumpProfile(tester, auth);
+
+    await tester.tap(find.text('Manga').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('FAVORITE ANIME'), findsOneWidget);
+    expect(find.text('Frieren'), findsOneWidget);
+  });
+
   testWidgets('the header melts into the page, with no line drawn under it', (tester) async {
     await _pumpProfile(tester, _StatsAuth(scoreFormat: 'POINT_10', animeScores: const []));
 

@@ -66,6 +66,10 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
   int _followersCount = 0;
   int _followingCount = 0;
   List<dynamic> _favoriteAnime = [];
+  List<dynamic> _favoriteManga = [];
+
+  /// The header's tab: the favourites follow it (see [_favouritesShown]).
+  bool _showManga = false;
   List<dynamic> _favoriteCharacters = [];
   String? _bannerImage;
   bool _statsLoaded = false;
@@ -117,6 +121,7 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
     setState(() {
       _bannerImage = cached['bannerImage'] as String?;
       _favoriteAnime = List<dynamic>.from(cached['favoriteAnime'] as List? ?? []);
+      _favoriteManga = List<dynamic>.from(cached['favoriteManga'] as List? ?? []);
       _favoriteCharacters = List<dynamic>.from(cached['favoriteCharacters'] as List? ?? []);
       _followersCount = (cached['followersCount'] as num?)?.toInt() ?? 0;
       _followingCount = (cached['followingCount'] as num?)?.toInt() ?? 0;
@@ -174,6 +179,7 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
     final user = statsResult['user'] as Map<String, dynamic>?;
     final newBanner = (user?['bannerImage'] as String?) ?? _bannerImage;
     final newFavAnime = (user?['favourites']?['anime']?['nodes'] as List<dynamic>?) ?? [];
+    final newFavManga = (user?['favourites']?['manga']?['nodes'] as List<dynamic>?) ?? [];
     final newFavChars = (user?['favourites']?['characters']?['nodes'] as List<dynamic>?) ?? [];
     final newFollowers = followResult['followers'] ?? 0;
     final newFollowing = followResult['following'] ?? 0;
@@ -181,6 +187,7 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
     setState(() {
       _bannerImage = newBanner;
       _favoriteAnime = newFavAnime;
+      _favoriteManga = newFavManga;
       _favoriteCharacters = newFavChars;
       _followersCount = newFollowers;
       _followingCount = newFollowing;
@@ -195,6 +202,7 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
       'savedAt': DateTime.now().millisecondsSinceEpoch,
       'bannerImage': newBanner,
       'favoriteAnime': newFavAnime,
+      'favoriteManga': newFavManga,
       'favoriteCharacters': newFavChars,
       'followersCount': newFollowers,
       'followingCount': newFollowing,
@@ -203,6 +211,12 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
       'followers': followersResult,
     });
   }
+
+  /// The favourite manga on the Manga tab, when there are any; else the
+  /// favourite anime, which a tap on Manga then leaves as they are.
+  ({bool manga, List<dynamic> list}) get _favouritesShown => _showManga && _favoriteManga.isNotEmpty
+      ? (manga: true, list: _favoriteManga)
+      : (manga: false, list: _favoriteAnime);
 
   @override
   Widget build(BuildContext context) {
@@ -236,6 +250,7 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
                 avatarUrl: avatar,
                 bannerUrl: _bannerImage,
                 scrollController: _scrollController,
+                onMediaChanged: (manga) => setState(() => _showManga = manga),
                 animeStats: animeStats,
                 mangaStats: mangaStats,
                 scoreFormat: scoreFormat,
@@ -266,7 +281,7 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, ProfileCard.followingGap, 16, 10),
-                child: Text(tr('favorite_anime', lang),
+                child: Text(tr(_favouritesShown.manga ? 'uprof_favorite_manga' : 'favorite_anime', lang),
                     style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -279,7 +294,7 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
               child: FadeSwitcher(
                 child: !_statsLoaded
                     ? const SizedBox(key: ValueKey('fav-anime-pending'), height: 170)
-                    : _favoriteAnime.isEmpty
+                    : _favouritesShown.list.isEmpty
                         ? Container(
                             key: const ValueKey('fav-anime-none'),
                             // Full width, so the message stays left-aligned.
@@ -289,16 +304,16 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
                                 style: const TextStyle(color: Colors.grey, fontSize: 13)),
                           )
                         : SizedBox(
-                            key: const ValueKey('fav-anime'),
+                            key: ValueKey(_favouritesShown.manga ? 'fav-manga' : 'fav-anime'),
                             width: double.infinity,
                             height: 170,
                             child: ListView.builder(
                               scrollDirection: Axis.horizontal,
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 16),
-                              itemCount: _favoriteAnime.length,
+                              itemCount: _favouritesShown.list.length,
                               itemBuilder: (_, i) => FavouriteMediaCard(
-                                media: _favoriteAnime[i] as Map<String, dynamic>,
+                                media: _favouritesShown.list[i] as Map<String, dynamic>,
                                 heroScope: _favsHeroScope,
                               ),
                             ),

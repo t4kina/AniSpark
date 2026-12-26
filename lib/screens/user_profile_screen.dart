@@ -57,6 +57,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   late final _service = widget.service ?? AniListService();
 
   Map<String, dynamic>? _profile;
+
+  /// The header's tab, which the favourites follow.
+  bool _showManga = false;
   List<dynamic> _recentActivity = [];
   bool _loading = true;
 
@@ -333,6 +336,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
     final favAnime = (p['favourites']?['anime']?['nodes'] as List<dynamic>?) ?? [];
     final favManga = (p['favourites']?['manga']?['nodes'] as List<dynamic>?) ?? [];
+    // The favourites follow the header's tab; without favourite manga, a
+    // tap on Manga leaves the favourite anime as they are.
+    final showFavManga = _showManga && favManga.isNotEmpty;
+    final favShown = showFavManga ? favManga : favAnime;
     final favChars = (p['favourites']?['characters']?['nodes'] as List<dynamic>?) ?? [];
 
     final rawGenres = (p['statistics']?['anime']?['genres'] as List<dynamic>?) ?? [];
@@ -369,6 +376,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             avatarHeroTag: widget.heroTag,
             bannerUrl: banner,
             scrollController: _scroll,
+            onMediaChanged: (manga) => setState(() => _showManga = manga),
             animeStats: animeStats,
             mangaStats: mangaStats,
             scoreFormat: scoreFormatOf(auth.user),
@@ -412,14 +420,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         if (topGenres.isNotEmpty)
           SliverToBoxAdapter(child: _buildGenreChips(topGenres, lang, top: about.isEmpty ? ProfileCard.followingGap : 24)),
 
-        // ── Favourite Anime ────────────────────────────────────────────
-        if (favAnime.isNotEmpty) ...[
+        // ── Favourites: the manga ones on the Manga tab, when they have any ──
+        if (favShown.isNotEmpty) ...[
           SliverToBoxAdapter(
             child: Padding(
               // Right under the header when nothing comes between.
               padding: EdgeInsets.fromLTRB(
                   16, about.isEmpty && topGenres.isEmpty ? ProfileCard.followingGap : 24, 16, 10),
-              child: Text(tr('favorite_anime', lang),
+              child: Text(tr(showFavManga ? 'uprof_favorite_manga' : 'favorite_anime', lang),
                   style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -429,43 +437,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           ),
           SliverToBoxAdapter(
             child: SizedBox(
+              key: ValueKey(showFavManga ? 'uprof-favs-manga' : 'uprof-favs-anime'),
               height: 170,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: favAnime.length,
+                itemCount: favShown.length,
                 itemBuilder: (_, i) => FavouriteMediaCard(
-                  media: favAnime[i] as Map<String, dynamic>,
-                  heroScope: 'uprof-favs-anime',
-                ),
-              ),
-            ),
-          ),
-        ],
-
-        // ── Favourite Manga ────────────────────────────────────────────
-        if (favManga.isNotEmpty) ...[
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-              child: Text(tr('uprof_favorite_manga', lang),
-                  style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.grey,
-                      letterSpacing: 0.5)),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 170,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: favManga.length,
-                itemBuilder: (_, i) => FavouriteMediaCard(
-                  media: favManga[i] as Map<String, dynamic>,
-                  heroScope: 'uprof-favs-manga',
+                  media: favShown[i] as Map<String, dynamic>,
+                  heroScope: showFavManga ? 'uprof-favs-manga' : 'uprof-favs-anime',
                 ),
               ),
             ),

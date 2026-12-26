@@ -404,7 +404,7 @@ class AniListService {
         .toList();
   }
 
-  /// Fetches user favourites (anime + characters) and bannerImage.
+  /// Fetches user favourites (anime, manga and characters) and bannerImage.
   Future<Map<String, dynamic>> getUserProfileStats(
       int userId, String token) async {
     const query = '''
@@ -413,6 +413,9 @@ class AniListService {
           id name bannerImage
           favourites {
             anime(perPage: 25) {
+              nodes { id title { romaji english native } coverImage { large } }
+            }
+            manga(perPage: 25) {
               nodes { id title { romaji english native } coverImage { large } }
             }
             characters(perPage: 25) {
