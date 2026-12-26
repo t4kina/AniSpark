@@ -116,7 +116,7 @@ class ProfileCard extends StatefulWidget {
       _PillButton(label: label, icon: icon, trailing: trailing, onPressed: onPressed, filled: false);
 
   /// The room above whatever the page shows right after the card.
-  static const followingGap = 16.0;
+  static const followingGap = 28.0;
 
   @override
   State<ProfileCard> createState() => _ProfileCardState();
@@ -352,7 +352,7 @@ class _ProfileCardState extends State<ProfileCard> {
             ],
           ),
         ],
-        const SizedBox(height: 6),
+        const SizedBox(height: 12),
         FadeSwitcher(
           child: KeyedSubtree(
             key: ValueKey(_manga),
@@ -403,28 +403,46 @@ class _ProfileCardState extends State<ProfileCard> {
     return Semantics(button: true, child: Pressable.dim(onTap: onTap, child: text));
   }
 
-  /// The stats of the open tab, as "value label" pairs in one line.
+  /// The stats of the open tab in three equal columns, value over label.
+  /// Each stat keeps its slot whatever its number, so switching Anime and
+  /// Manga changes what is written and moves nothing; a long number shrinks
+  /// to fit its column rather than push the others.
   Widget _statsLine(Color ink, Color soft) {
     final lang = widget.lang;
     final stats = _manga ? widget.mangaStats : widget.animeStats;
-    final valueStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ink);
-    Widget pair(Widget value, String label) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [value, Text(' $label', style: TextStyle(fontSize: 15, color: soft))],
-        );
+    final valueStyle = TextStyle(fontSize: 17, height: 1.2, fontWeight: FontWeight.w700, color: ink);
+    final labelStyle = TextStyle(fontSize: 13, height: 1.2, color: soft);
     final items = _manga
         ? [
-            pair(Text(_mean(stats), style: valueStyle), tr('profile_stat_mean', lang).toLowerCase()),
-            pair(CountUpText(_int(stats, 'chaptersRead'), style: valueStyle), tr('profile_chapters', lang).toLowerCase()),
-            pair(CountUpText(_int(stats, 'volumesRead'), style: valueStyle), tr('profile_stat_volumes', lang).toLowerCase()),
+            (Text(_mean(stats), style: valueStyle), tr('profile_stat_mean', lang)),
+            (CountUpText(_int(stats, 'chaptersRead'), style: valueStyle), tr('profile_chapters', lang)),
+            (CountUpText(_int(stats, 'volumesRead'), style: valueStyle), tr('profile_stat_volumes', lang)),
           ]
         : [
-            pair(Text(_mean(stats), style: valueStyle), tr('profile_stat_mean', lang).toLowerCase()),
-            pair(CountUpText(_int(stats, 'episodesWatched'), style: valueStyle), tr('profile_episodes', lang).toLowerCase()),
-            pair(CountUpText(_int(stats, 'minutesWatched') / 1440, fractionDigits: 1, style: valueStyle),
-                tr('profile_stat_days', lang).toLowerCase()),
+            (Text(_mean(stats), style: valueStyle), tr('profile_stat_mean', lang)),
+            (CountUpText(_int(stats, 'episodesWatched'), style: valueStyle), tr('profile_episodes', lang)),
+            (
+              CountUpText(_int(stats, 'minutesWatched') / 1440, fractionDigits: 1, style: valueStyle),
+              tr('profile_stat_days', lang),
+            ),
           ];
-    return Wrap(spacing: 18, runSpacing: 4, children: items);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (i, (value, label)) in items.indexed)
+          Expanded(
+            key: ValueKey('profile-stat-$i'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: value),
+                const SizedBox(height: 2),
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: labelStyle),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 
   /// Anime / Manga, edge to edge, the open one underlined in the accent.

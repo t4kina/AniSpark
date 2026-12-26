@@ -67,7 +67,7 @@ void main() {
         tester.getRect(find.byElementPredicate((element) => element == line)).top,
     ].where((top) => top >= headerEnd - 1 && top <= headerEnd + 48);
     expect(linesBelow, isEmpty);
-    expect(tester.getTopLeft(find.text('FAVORITE ANIME')).dy - headerEnd, closeTo(16, 0.5),
+    expect(tester.getTopLeft(find.text('FAVORITE ANIME')).dy - headerEnd, closeTo(28, 0.5),
         reason: 'what follows sits a short way after the header');
   });
 

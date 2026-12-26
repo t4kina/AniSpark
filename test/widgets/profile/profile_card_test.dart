@@ -202,9 +202,22 @@ void main() {
     await pumpCard(tester, width: 320);
 
     expect(tester.takeException(), isNull);
-    for (final label in [' mean score', ' episodes', ' days']) {
+    for (final label in ['Mean score', 'Episodes', 'Days']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
+  });
+
+  testWidgets('switching Anime and Manga keeps every stat in its place, whatever the numbers', (tester) async {
+    await pumpCard(tester);
+    Rect slot(int i) => tester.getRect(find.byKey(ValueKey('profile-stat-$i')));
+    final anime = [for (var i = 0; i < 3; i++) slot(i)];
+
+    await tester.tap(find.text('Manga').last);
+    await tester.pumpAndSettle();
+
+    expect([for (var i = 0; i < 3; i++) slot(i)], anime);
+    expect(find.text('Chapters'), findsOneWidget);
+    expect(anime[0].width, closeTo(anime[1].width, 0.5), reason: 'three equal columns');
   });
 
   testWidgets('the anime and manga counts open their lists', (tester) async {
