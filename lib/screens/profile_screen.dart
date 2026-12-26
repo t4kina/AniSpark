@@ -360,17 +360,8 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
             ),
 
             // ── Statistics: activity, then what the tab's media says ────
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 24, 16, 10),
-                child: Text(tr('stats_title', lang),
-                    style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.grey,
-                        letterSpacing: 0.5)),
-              ),
-            ),
+            // No title: the cards say what they are.
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
             SliverToBoxAdapter(
               child: StatsSummary(
                 stats: _showManga ? mangaStats : animeStats,

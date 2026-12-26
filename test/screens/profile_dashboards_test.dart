@@ -124,7 +124,9 @@ void main() {
     await _pumpProfile(tester, auth);
 
     expect(tester.takeException(), isNull);
-    expect(find.text('STATS'), findsOneWidget);
+    expect(find.text('STATS'), findsNothing, reason: 'the cards need no title');
+    expect(tester.getTopLeft(find.text('Activity')).dy - tester.getBottomLeft(find.text('No favourites yet').last).dy,
+        greaterThanOrEqualTo(24));
     expect(find.text('1'), findsOneWidget, reason: 'one day active this week');
     expect(find.text('day active'), findsOneWidget);
     expect(find.text('Drama'), findsNWidgets(2), reason: 'the top genre, and first in the legend');
