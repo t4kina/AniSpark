@@ -312,8 +312,10 @@ class _DetailScreenState extends State<DetailScreen> {
         if (banner != null)
           AppImage(
             url: banner,
-            // Banners are ~1900 px wide; decode them at the screen's width.
-            cacheWidth: (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context)).round(),
+            // The tall header crops the banner (~1900 × 400 px) to its
+            // middle, so it is decoded whole: a screen-wide decode would
+            // be blown up. Never decoded past its own size.
+            cacheWidth: _bannerDecodeWidth,
             fadeIn: AppMotion.long,
             // Over the blurred cover, which shows until the banner is there.
             fill: false,
@@ -321,6 +323,9 @@ class _DetailScreenState extends State<DetailScreen> {
       ],
     );
   }
+
+  /// AniList's banner width.
+  static const _bannerDecodeWidth = 1900;
 
   /// The cover, in the hero the opening list's cover flies into: the list's
   /// cover at first, sharpened by the full-size one once [d] has loaded.
@@ -348,7 +353,7 @@ class _DetailScreenState extends State<DetailScreen> {
   /// Scrolled this far (less the status bar), the page title is going
   /// under the top bar.
   static const _titleBarRevealAt =
-      DetailHeader.bannerHeight + DetailHeader.coverTop - CollapsingTitleBar.height + 12;
+      DetailHeader.coverBottom + 10 - CollapsingTitleBar.height + 12;
 
   /// Clear of the three buttons at the right; the title stays centred.
   static const _titleBarSideInset = 148.0;

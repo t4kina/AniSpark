@@ -9,10 +9,22 @@ import '../app_image.dart';
 class DetailHeader extends StatelessWidget {
   const DetailHeader({super.key, required this.banner, required this.cover, required this.info});
 
-  static const bannerHeight = 200.0;
-  static const coverTop = 80.0;
-  static const coverSize = Size(130, 190);
+  /// Tall, so the banner fills the top of the screen around the cover
+  /// rather than being a strip above it.
+  static const bannerHeight = 380.0;
+  static const coverTop = 210.0;
+  static const _coverHeight = 190.0;
+  static const coverSize = Size(130, _coverHeight);
+
+  /// Where the cover ends, a little past the banner.
+  static const coverBottom = coverTop + _coverHeight;
+
+  /// The gap between the cover and the title under it.
+  static const _coverGap = 10.0;
   static const coverRadius = BorderRadius.all(Radius.circular(10));
+
+  /// How far down the banner it starts fading into the card.
+  static const _fadeFrom = 0.55;
 
   final Widget banner;
   final Widget cover;
@@ -45,23 +57,24 @@ class DetailHeader extends StatelessWidget {
             children: [
               SizedBox(height: bannerHeight, child: banner),
               // Room for the part of the cover below the banner.
-              const SizedBox(height: coverTop),
+              const SizedBox(height: coverBottom - bannerHeight + _coverGap),
               info,
             ],
           ),
-          // The banner fades into the card.
+          // The banner melts into the card over its lower half, behind the
+          // cover, so it reads as the page's backdrop.
           Positioned(
-            top: 110,
+            top: bannerHeight * _fadeFrom,
             left: 0,
             right: 0,
             child: Container(
-              height: 90,
+              height: bannerHeight * (1 - _fadeFrom) + 1,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [surface.withValues(alpha: 0), surface],
-                  stops: const [0.3, 1.0],
+                  colors: [surface.withValues(alpha: 0), surface.withValues(alpha: 0.7), surface],
+                  stops: const [0, 0.6, 1],
                 ),
               ),
             ),
