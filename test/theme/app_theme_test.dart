@@ -40,6 +40,24 @@ void main() {
       expect(theme.dialogTheme.backgroundColor, isNull);
     });
 
+    test('the action of a message (Undo) can be read on it, whatever the accent', () {
+      double contrast(Color a, Color b) {
+        final (la, lb) = (a.computeLuminance(), b.computeLuminance());
+        return ((la > lb ? la : lb) + 0.05) / ((la > lb ? lb : la) + 0.05);
+      }
+
+      for (final brightness in Brightness.values) {
+        for (final accent in [accent, Colors.white, Colors.black, for (final p in appThemes.values) ?p.accent]) {
+          final theme = buildAppTheme(brightness, accent);
+          expect(
+            contrast(theme.snackBarTheme.actionTextColor!, theme.colorScheme.inverseSurface),
+            greaterThanOrEqualTo(4.5),
+            reason: '$accent on $brightness',
+          );
+        }
+      }
+    });
+
     test('a theme colours the dark palette: page, surfaces, lines and text', () {
       final lilac = appThemes['Lilac']!;
       final theme = buildAppTheme(Brightness.dark, accent, palette: lilac);

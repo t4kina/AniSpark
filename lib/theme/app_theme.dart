@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
@@ -117,7 +119,8 @@ ThemeData buildAppTheme(Brightness brightness, Color accent, {AppPalette? palett
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
-
+      // A message wears the text's colour, the opposite of the page's.
+      actionTextColor: _readableOn(isLight ? const Color(0xFF1A1A2E) : dark.text, accent),
     ),
     // One transition everywhere: Android follows the predictive back
     // gesture, iOS keeps its native swipe-back slide.
@@ -128,4 +131,20 @@ ThemeData buildAppTheme(Brightness brightness, Color accent, {AppPalette? palett
     }),
     fontFamily: 'Roboto',
   );
+}
+
+/// [color], moved towards black or white just enough to be read on
+/// [background] (WCAG AA for text).
+Color _readableOn(Color background, Color color) {
+  const minContrast = 4.5;
+  final backgroundLuminance = background.computeLuminance();
+  final target = backgroundLuminance > 0.5 ? Colors.black : Colors.white;
+  for (var step = 0; step < 20; step++) {
+    final candidate = Color.lerp(color, target, step / 20)!;
+    final luminance = candidate.computeLuminance();
+    final lighter = math.max(luminance, backgroundLuminance);
+    final darker = math.min(luminance, backgroundLuminance);
+    if ((lighter + 0.05) / (darker + 0.05) >= minContrast) return candidate;
+  }
+  return target;
 }
