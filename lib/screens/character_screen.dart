@@ -25,6 +25,7 @@ import '../utils/fuzzy_date.dart' show fuzzyDateLabel;
 import '../widgets/people/people_labels.dart';
 import '../widgets/people/people_routes.dart';
 import '../widgets/people/person_card.dart';
+import '../widgets/people/viewable_photo.dart';
 import '../widgets/load_error_view.dart';
 import '../widgets/app_image.dart';
 
@@ -274,22 +275,29 @@ class _CharacterScreenState extends State<CharacterScreen> {
           SizedBox(
             height: _photoHeight + topPadding,
             width: double.infinity,
-            child: RoundedHero(
-              tag: widget.heroTag,
+            child: ViewablePhoto(
+              url: image,
+              label: name ?? '',
+              heroTag: widget.heroTag,
               borderRadius: _photoCorners,
+              // Edge to edge: shrinking would open gaps at its sides.
+              pressedScale: 1,
               child: AppImage(url: image, cacheWidth: 600, alignment: Alignment.topCenter),
             ),
           ),
+          // Lets taps through to the photo.
           Positioned.fill(
-            child: ClipRRect(
-              borderRadius: _photoCorners,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, surface.withValues(alpha: 0.5), surface],
-                    stops: const [0.45, 0.75, 1.0],
+            child: IgnorePointer(
+              child: ClipRRect(
+                borderRadius: _photoCorners,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Colors.transparent, surface.withValues(alpha: 0.5), surface],
+                      stops: const [0.45, 0.75, 1.0],
+                    ),
                   ),
                 ),
               ),

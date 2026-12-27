@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:anispark/screens/character_screen.dart';
 import 'package:anispark/services/api_cache.dart';
 import 'package:anispark/widgets/people/info_pill.dart';
+import 'package:anispark/widgets/people/viewable_photo.dart';
+import 'package:anispark/widgets/profile/avatar_viewer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -51,6 +53,32 @@ void main() {
     expect(find.text('Spike Spiegel'), findsOneWidget);
     expect(find.text(loadErrorText), findsNothing);
     expect(offline.requests, 1, reason: 'cached data is still revalidated');
+  });
+
+  testWidgets('a tap on the photo opens it large, and a tap closes it', (tester) async {
+    await cache.write('anon:character:1', {
+      'id': 1,
+      'isFavourite': false,
+      'name': {'full': 'Spike Spiegel'},
+      'image': {'large': 'https://img.example/spike.jpg'},
+      'media': {'nodes': []},
+    });
+    await tester.pumpWidget(screenApp(const CharacterScreen(characterId: 1), cache: cache));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.tap(find.byType(ViewablePhoto));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull);
+    expect(tester.widget<AvatarViewer>(find.byType(AvatarViewer)).url, 'https://img.example/spike.jpg');
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.byType(AvatarViewer), findsNothing);
+    expect(find.text('Spike Spiegel'), findsOneWidget);
   });
 
   testWidgets('the pills under the photo leave it room', (tester) async {

@@ -17,7 +17,6 @@ import '../widgets/motion/arrival_builder.dart';
 import '../widgets/motion/collapsing_title_bar.dart';
 import '../widgets/motion/cover_hero.dart';
 import '../widgets/motion/fade_switcher.dart';
-import '../widgets/motion/rounded_hero.dart';
 import '../widgets/overlay_button.dart';
 import '../widgets/people/expandable_text.dart';
 import '../widgets/people/info_pill.dart';
@@ -26,6 +25,7 @@ import '../widgets/people/paged_items.dart';
 import '../utils/fuzzy_date.dart' show fuzzyDateLabel;
 import '../widgets/people/people_labels.dart';
 import '../widgets/people/people_routes.dart';
+import '../widgets/people/viewable_photo.dart';
 import '../widgets/people/voiced_character_tile.dart';
 import '../widgets/skeletons.dart';
 import '../widgets/app_image.dart';
@@ -459,14 +459,12 @@ class _StaffHeader extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: RoundedHero(
-                    tag: heroTag,
+                  child: ViewablePhoto(
+                    url: imageUrl,
+                    label: name,
+                    heroTag: heroTag,
                     borderRadius: BorderRadius.circular(14),
-                    child: Semantics(
-                      image: true,
-                      label: name,
-                      child: AppImage(url: imageUrl, cacheWidth: 400, alignment: Alignment.topCenter),
-                    ),
+                    child: AppImage(url: imageUrl, cacheWidth: 400, alignment: Alignment.topCenter),
                   ),
                 ),
               ),

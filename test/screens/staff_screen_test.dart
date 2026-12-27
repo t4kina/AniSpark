@@ -8,7 +8,9 @@ import 'package:anispark/services/people_api.dart';
 import 'package:anispark/utils/translations.dart';
 import 'package:anispark/widgets/motion/collapsing_title_bar.dart';
 import 'package:anispark/widgets/people/media_cover_tile.dart';
+import 'package:anispark/widgets/people/viewable_photo.dart';
 import 'package:anispark/widgets/people/voiced_character_tile.dart';
+import 'package:anispark/widgets/profile/avatar_viewer.dart';
 import 'package:anispark/widgets/skeletons.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -104,6 +106,28 @@ void main() {
     expect(find.byWidgetPredicate((widget) => widget is SegmentedButton), findsNothing);
     expect(log, hasLength(1));
     expect(await cache.read('staff:1'), isNotNull);
+  });
+
+  testWidgets('a tap on the portrait opens it large, and a tap closes it', (tester) async {
+    await tester.pumpWidget(appWith(
+      StaffScreen(staffId: 1, imageUrl: 'https://img.example/1.jpg', api: apiAnswering((_) => _staff())),
+      cache: cache,
+    ));
+    await settle(tester);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.tap(find.byType(ViewablePhoto));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull);
+    expect(tester.widget<AvatarViewer>(find.byType(AvatarViewer)).url, 'https://img.example/1.jpg');
+
+    await tester.tapAt(const Offset(10, 10));
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.byType(AvatarViewer), findsNothing);
+    expect(find.byType(StaffScreen), findsOneWidget);
   });
 
   testWidgets('switches between voiced characters and staff roles', (tester) async {
