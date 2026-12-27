@@ -13,7 +13,7 @@ import 'stats_charts.dart';
 /// The profile's statistics as summary cards, after Apple Health's: each
 /// says one thing big over a small chart, and a tap opens the full chart.
 ///
-/// Genres, scores and eras are those of [stats], the media of the header's
+/// Genres, scores and release years are those of [stats], the media of the header's
 /// tab; activity is the user's, whatever the tab.
 class StatsSummary extends StatelessWidget {
   const StatsSummary({
@@ -57,7 +57,7 @@ class StatsSummary extends StatelessWidget {
           const SizedBox(height: gap),
           _ScoresCard(stats: stats, lang: lang, scoreFormat: scoreFormat),
           const SizedBox(height: gap),
-          _ErasCard(counts: eraCounts(stats?['releaseYears'] as List<dynamic>?), countKey: countKey, lang: lang),
+          _YearsCard(years: yearCounts(stats?['releaseYears'] as List<dynamic>?), countKey: countKey, lang: lang),
         ],
       ),
     );
@@ -154,26 +154,33 @@ class _BigValue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Flexible(
-          child: Text(value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.5)),
-        ),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(unit,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
-        ),
-      ],
+    // The value takes the width it needs and the unit what is left: as two
+    // Flexibles, each would be capped at half the card.
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: math.max(0, constraints.maxWidth - _unitGap)),
+            child: Text(value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: -0.5)),
+          ),
+          const SizedBox(width: _unitGap),
+          Flexible(
+            child: Text(unit,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 15, color: context.colors.textSecondary)),
+          ),
+        ],
+      ),
     );
   }
+
+  static const _unitGap = 6.0;
 }
 
 class _NoData extends StatelessWidget {
@@ -198,14 +205,14 @@ class _MiniColumns extends StatelessWidget {
   final double? width;
   final double gap;
 
-  /// The column drawn in the full accent; the tallest when null.
-  final int? highlight;
+  /// The columns drawn in the full accent; the tallest when null.
+  final Set<int>? highlight;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final maxValue = values.fold(0, math.max);
-    final top = highlight ?? values.indexOf(maxValue);
+    final top = highlight ?? {values.indexOf(maxValue)};
     return SizedBox(
       height: height,
       child: Row(
@@ -216,7 +223,7 @@ class _MiniColumns extends StatelessWidget {
             if (i > 0) SizedBox(width: gap),
             _column(
               height: maxValue == 0 ? 3 : math.max(3, value / maxValue * height),
-              color: i == top ? scheme.primary : scheme.primary.withValues(alpha: 0.35),
+              color: top.contains(i) ? scheme.primary : scheme.primary.withValues(alpha: 0.35),
             ),
           ],
         ],
@@ -429,7 +436,7 @@ class _ScoresCard extends StatelessWidget {
           const SizedBox(width: AppSpace.lg),
           _MiniColumns(
             values: [for (final score in ascending) counts[score]!],
-            highlight: ascending.indexOf(mostGiven),
+            highlight: {ascending.indexOf(mostGiven)},
             height: 48,
             width: 9,
           ),
@@ -439,52 +446,60 @@ class _ScoresCard extends StatelessWidget {
   }
 }
 
-class _ErasCard extends StatelessWidget {
-  const _ErasCard({required this.counts, required this.countKey, required this.lang});
+/// Release years, after Letterboxd's: a thin column for every year, the
+/// decade with most titles in the full accent and written big.
+class _YearsCard extends StatelessWidget {
+  const _YearsCard({required this.years, required this.countKey, required this.lang});
 
-  final Map<int, int> counts;
+  /// See [yearCounts].
+  final Map<int, int> years;
   final String countKey;
   final String lang;
 
-  /// About how many labels fit under the columns.
-  static const _maxLabels = 8;
+  /// Past this many decades only every other one is labelled.
+  static const _maxLabels = 7;
 
   @override
   Widget build(BuildContext context) {
-    final title = tr('stats_eras', lang);
-    if (counts.isEmpty) return SummaryCard(icon: Icons.schedule_rounded, title: title, child: _NoData(lang));
-    final top = topKey(counts);
-    final first = counts.keys.reduce(math.min);
-    final last = counts.keys.reduce(math.max);
-    final eras = [for (var year = first; year <= last; year += 5) year];
-    // Every era is labelled while they fit; past that every few, always
-    // including the latest.
-    final every = (eras.length / _maxLabels).ceil();
+    final title = tr('stats_release_years', lang);
+    if (years.isEmpty) return SummaryCard(icon: Icons.history_rounded, title: title, child: _NoData(lang));
+    final decades = decadeCounts(years);
+    final top = topKey(decades);
+    // From the start of the first decade, so each label sits on its decade.
+    final first = decades.keys.reduce(math.min);
+    final lastDecade = decades.keys.reduce(math.max);
+    final last = years.keys.reduce(math.max);
+    final all = [for (var year = first; year <= last; year++) year];
+    final gap = all.length > 40 ? 1.0 : 2.0;
+    final every = (lastDecade - first) ~/ 10 + 1 > _maxLabels ? 2 : 1;
+    bool labelled(int year) => year % 10 == 0 && (lastDecade - year) ~/ 10 % every == 0;
     final labelStyle = TextStyle(fontSize: 11, color: context.colors.textSecondary);
     return SummaryCard(
-      icon: Icons.schedule_rounded,
+      icon: Icons.history_rounded,
       title: title,
-      onTap: () => _openChart(context, title, EraBreakdown(counts: counts)),
+      onTap: () => _openChart(context, title, DecadeBreakdown(counts: decades, lang: lang)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _BigValue(eraLabel(top), trf(countKey, lang, {'n': counts[top]!})),
+          _BigValue(decadeLabel(top, lang), trf(countKey, lang, {'n': decades[top]!})),
           const SizedBox(height: AppSpace.md),
           _MiniColumns(
-            values: [for (final year in eras) counts[year] ?? 0],
-            highlight: eras.indexOf(top),
+            values: [for (final year in all) years[year] ?? 0],
+            highlight: {
+              for (final (i, year) in all.indexed)
+                if (year ~/ 10 * 10 == top) i,
+            },
             height: 56,
-            gap: 6,
+            gap: gap,
           ),
           const SizedBox(height: 4),
           Row(
             children: [
-              for (final (i, year) in eras.indexed) ...[
-                if (i > 0) const SizedBox(width: 6),
+              for (final (i, year) in all.indexed) ...[
+                if (i > 0) SizedBox(width: gap),
                 Expanded(
                   child: Text(
-                    (eras.length - 1 - i) % every == 0 ? "'${(year % 100).toString().padLeft(2, '0')}" : '',
-                    textAlign: TextAlign.center,
+                    labelled(year) ? "'${(year % 100).toString().padLeft(2, '0')}" : '',
                     maxLines: 1,
                     overflow: TextOverflow.visible,
                     softWrap: false,

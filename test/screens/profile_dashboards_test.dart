@@ -2,6 +2,7 @@ import 'package:anispark/screens/profile_screen.dart';
 import 'package:anispark/services/api_cache.dart';
 import 'package:anispark/widgets/profile/profile_card.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_auth_service.dart';
@@ -132,7 +133,14 @@ void main() {
     expect(find.text('Drama'), findsNWidgets(2), reason: 'the top genre, and first in the legend');
     expect(find.text('7.7'), findsNWidgets(2), reason: "the mean score, in the header's stats and on its card");
     expect(find.text('Most given: 8.0'), findsOneWidget);
-    expect(find.text('2020–2024'), findsOneWidget, reason: 'the era with most titles');
+    expect(find.text('Release years'), findsOneWidget);
+    expect(find.text('2020s'), findsOneWidget, reason: 'the decade with most titles');
+    expect(find.text('2020–2024'), findsNothing, reason: 'no five-year spans: they read badly and got cut');
+    for (final decade in ["'90", "'00", "'10", "'20"]) {
+      expect(find.text(decade), findsOneWidget, reason: 'each decade is labelled under its years');
+    }
+    final paragraph = tester.renderObject<RenderParagraph>(find.text('2020s'));
+    expect(paragraph.didExceedMaxLines, isFalse, reason: 'the big value is never cut short');
   });
 
   testWidgets('the cards follow the tab, and say when a media has nothing', (tester) async {
@@ -259,15 +267,15 @@ void main() {
     expect(rect.right, lessThanOrEqualTo(screenWidth), reason: 'today is visible without scrolling');
   });
 
-  testWidgets('eras are listed newest first with their counts', (tester) async {
+  testWidgets('release years open as decades, newest first with their counts', (tester) async {
     await _pumpProfile(
       tester,
       _StatsAuth(scoreFormat: 'POINT_10_DECIMAL', animeScores: const []),
     );
-    await _open(tester, 'Eras');
+    await _open(tester, 'Release years');
 
-    final early = tester.getTopLeft(find.text('1995–1999'));
-    final late = tester.getTopLeft(find.text('2020–2024').last);
+    final early = tester.getTopLeft(find.text('1990s'));
+    final late = tester.getTopLeft(find.text('2020s').last);
     expect(late.dy, lessThan(early.dy));
     expect(find.text('4'), findsOneWidget);
   });

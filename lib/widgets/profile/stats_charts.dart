@@ -38,26 +38,35 @@ Map<int, int> scoreCounts(List<dynamic>? raw) {
   return grouped;
 }
 
-/// How many titles came out in each five years, keyed by the first year:
-/// 2015 holds 2015–2019.
-Map<int, int> eraCounts(List<dynamic>? raw) {
-  final buckets = <int, int>{};
+/// How many titles came out in each year.
+Map<int, int> yearCounts(List<dynamic>? raw) {
+  final years = <int, int>{};
   for (final e in (raw ?? const []).whereType<Map<String, dynamic>>()) {
     final year = ((e['releaseYear'] as num?) ?? 0).toInt();
     final count = ((e['count'] as num?) ?? 0).toInt();
     if (year <= 0 || count <= 0) continue;
-    final bucket = (year ~/ 5) * 5;
-    buckets[bucket] = (buckets[bucket] ?? 0) + count;
+    years[year] = (years[year] ?? 0) + count;
   }
-  return buckets;
+  return years;
 }
+
+/// [years] (see [yearCounts]) added up by decade, keyed by its first year:
+/// 2020 holds 2020–2029.
+Map<int, int> decadeCounts(Map<int, int> years) {
+  final decades = <int, int>{};
+  for (final MapEntry(key: year, value: count) in years.entries) {
+    final decade = year ~/ 10 * 10;
+    decades[decade] = (decades[decade] ?? 0) + count;
+  }
+  return decades;
+}
+
+/// A decade as text in [lang]: 2020 → "2020s", "Años 2020".
+String decadeLabel(int decade, String lang) => trf('stats_decade', lang, {'decade': decade});
 
 /// The key with the highest count; of equals, the largest key.
 int topKey(Map<int, int> counts) =>
     counts.entries.reduce((a, b) => b.value > a.value || (b.value == a.value && b.key > a.key) ? b : a).key;
-
-/// An era as text: 2015 → "2015–2019".
-String eraLabel(int start) => '$start–${start + 4}';
 
 /// A rounded bar filled to [ratio], the accent brightening toward its end.
 ///
@@ -197,12 +206,13 @@ class ScoreBreakdown extends StatelessWidget {
   }
 }
 
-/// One row per five years, newest first: what the user watches now leads.
-class EraBreakdown extends StatelessWidget {
-  const EraBreakdown({super.key, required this.counts});
+/// One row per decade, newest first: what the user watches now leads.
+class DecadeBreakdown extends StatelessWidget {
+  const DecadeBreakdown({super.key, required this.counts, required this.lang});
 
-  /// See [eraCounts]; never empty.
+  /// See [decadeCounts]; never empty.
   final Map<int, int> counts;
+  final String lang;
 
   @override
   Widget build(BuildContext context) {
@@ -214,8 +224,8 @@ class EraBreakdown extends StatelessWidget {
           Padding(
             padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
             child: CountBarRow(
-              label: eraLabel(row.key),
-              labelWidth: 76,
+              label: decadeLabel(row.key, lang),
+              labelWidth: 84,
               ratio: row.value / maxCount,
               count: row.value,
               order: i,
