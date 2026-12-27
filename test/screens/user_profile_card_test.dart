@@ -25,6 +25,8 @@ void main() {
   late List<RecordedRequest> log;
   // What AniList holds.
   var following = false;
+  // AniList answers without the people (as when it is asked too often).
+  var refusePeople = false;
 
   setUpAll(() => HttpOverrides.global = offline);
 
@@ -32,6 +34,7 @@ void main() {
     cache = ApiCache(MemoryCacheStore());
     log = [];
     following = false;
+    refusePeople = false;
     AffinityApi.clearViewerMemo();
   });
 
@@ -43,6 +46,21 @@ void main() {
             'ToggleFollow': {'id': _otherId, 'isFollowing': following},
           },
         });
+      }
+      for (final (list, name) in [('followers', 'Jet'), ('following', 'Ed')]) {
+        if (request.query.contains('perPage: 50') && request.query.contains('$list(')) {
+          return jsonResponse({
+            'data': {
+              'Page': {
+                list: refusePeople
+                    ? null
+                    : [
+                        {'id': 21, 'name': name, 'avatar': null},
+                      ],
+              },
+            },
+          });
+        }
       }
       if (request.query.contains('activities')) {
         return jsonResponse({
@@ -123,6 +141,47 @@ void main() {
     await tester.tap(find.text('Unfollow'));
     await tester.pumpAndSettle();
     expect(find.text('40 Followers', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('a tap on their follow counts lists those people, who open their profile', (tester) async {
+    await pumpProfile(tester);
+
+    await tester.tap(find.text('40 Followers', findRichText: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Jet'), findsOneWidget);
+    expect(log.last.variables['userId'], _otherId, reason: 'their followers, not the viewer\'s');
+    Navigator.pop(tester.element(find.byType(BottomSheet)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('12 Following', findRichText: true));
+    await tester.pumpAndSettle();
+    expect(find.text('Ed'), findsOneWidget);
+    expect(log.last.variables['userId'], _otherId);
+
+    await tester.tap(find.text('Ed'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(
+      tester.widgetList<UserProfileScreen>(find.byType(UserProfileScreen)).map((page) => page.userId),
+      contains(21),
+    );
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('people AniList did not send are an error with a retry, not nobody', (tester) async {
+    refusePeople = true;
+    await pumpProfile(tester);
+    await tester.tap(find.text('40 Followers', findRichText: true));
+    await tester.pumpAndSettle();
+    // The affinity card, offline, says the same on the page behind.
+    Finder inSheet(String text) => find.descendant(of: find.byType(BottomSheet), matching: find.text(text));
+    expect(inSheet(loadErrorText), findsOneWidget);
+    expect(inSheet('Nobody here yet'), findsNothing);
+
+    refusePeople = false;
+    await tester.tap(inSheet('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jet'), findsOneWidget);
   });
 
   testWidgets('when following, the button offers Unfollow beside Block and Report', (tester) async {

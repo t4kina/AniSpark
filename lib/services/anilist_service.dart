@@ -465,7 +465,7 @@ class AniListService {
     return {'followers': 0, 'following': 0};
   }
 
-  Future<List<dynamic>> getFollowers(int userId, String token) async {
+  Future<List<dynamic>> getFollowers(int userId, String? token) async {
     const query = '''
       query(\$userId: Int!) {
         Page(page: 1, perPage: 50) {
@@ -482,7 +482,7 @@ class AniListService {
   }
 
   /// Returns the list of users that [userId] is following.
-  Future<List<dynamic>> getFollowing(int userId, String token) async {
+  Future<List<dynamic>> getFollowing(int userId, String? token) async {
     const query = '''
       query(\$userId: Int!) {
         Page(page: 1, perPage: 50) {

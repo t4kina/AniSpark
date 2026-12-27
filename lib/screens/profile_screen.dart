@@ -1,10 +1,6 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import '../widgets/status_bar_scroll_to_top.dart';
-import '../widgets/dev_badge.dart';
 import '../providers/settings_provider.dart';
 import '../services/auth_service.dart';
 import '../services/anilist_service.dart';
@@ -14,19 +10,14 @@ import '../utils/refresh_notifier.dart';
 import '../theme/app_motion.dart';
 import '../utils/tab_reselect.dart';
 import '../widgets/app_refresh_indicator.dart';
-import '../widgets/app_sheet.dart';
-import '../widgets/motion/arrival_builder.dart';
 import '../widgets/motion/fade_switcher.dart';
 import '../widgets/profile/favourite_cards.dart';
+import '../widgets/profile/follow_sheet.dart';
 import '../widgets/profile/profile_card.dart';
 import '../widgets/profile/stats_summary.dart';
-import '../widgets/sheet_list_surface.dart';
 import '../widgets/skeletons.dart';
-import '../widgets/load_error_view.dart';
-import '../widgets/state_message.dart';
 import '../main.dart' show MainNavigation;
 import 'settings_screen.dart';
-import 'user_profile_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -208,6 +199,13 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
     });
   }
 
+  Future<List<dynamic>> _loadPeople(Future<List<dynamic>> Function(int userId, String? token) load) async {
+    final auth = context.read<AuthService>();
+    final userId = auth.user?['id'] as int?;
+    if (userId == null || auth.token == null) return const [];
+    return load(userId, auth.token);
+  }
+
   /// The favourite manga on the Manga tab, when there are any; else the
   /// favourite anime, which a tap on Manga then leaves as they are.
   ({bool manga, List<dynamic> list}) get _favouritesShown => _showManga && _favoriteManga.isNotEmpty
@@ -265,12 +263,18 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
                 ],
                 followingCount: _followingCount,
                 followersCount: _followersCount,
-                onFollowingTap: () => _showFollowSheet(context, tr('following', lang), preloaded: _following),
-                onFollowersTap: () => _showFollowSheet(
+                onFollowingTap: () => showFollowSheet(
                   context,
-                  tr('followers', lang),
+                  title: tr('following', lang),
+                  preloaded: _following,
+                  load: () => _loadPeople(_service.getFollowing),
+                ),
+                onFollowersTap: () => showFollowSheet(
+                  context,
+                  title: tr('followers', lang),
                   preloaded: _followersToShow,
                   expected: _followersCount,
+                  load: () => _loadPeople(_service.getFollowers),
                 ),
               ),
             ),
@@ -381,183 +385,5 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
         ],
       ),
     ));
-  }
-
-  /// [expected] is how many people the sheet will list once it has loaded
-  /// them, so it can open at that height; not needed with a [preloaded] list.
-  void _showFollowSheet(BuildContext context, String title, {List<dynamic>? preloaded, int expected = 0}) {
-    final auth = context.read<AuthService>();
-    final userId = auth.user?['id'] as int?;
-    showAppSheet<void>(
-      context: context,
-      maxHeightFraction: _followSheetMaxHeightFraction,
-      builder: (_) => _FollowSheet(
-        title: title,
-        preloaded: preloaded,
-        expected: expected,
-        userId: userId,
-        token: auth.token,
-        service: _service,
-      ),
-    );
-  }
-
-
-}
-
-// ── Follow sheet ──────────────────────────────────────────────────────────────
-
-/// The most of the screen the followers sheet takes; past it the list scrolls.
-const _followSheetMaxHeightFraction = 0.7;
-
-class _FollowSheet extends StatefulWidget {
-  final String title;
-  final List<dynamic>? preloaded;
-
-  /// How many people are about to be loaded, for the placeholder's height.
-  final int expected;
-  final int? userId;
-  final String? token;
-  final AniListService service;
-
-  const _FollowSheet({
-    required this.title,
-    required this.service,
-    this.preloaded,
-    this.expected = 0,
-    this.userId,
-    this.token,
-  });
-
-  @override
-  State<_FollowSheet> createState() => _FollowSheetState();
-}
-
-class _FollowSheetState extends State<_FollowSheet> {
-  static const _listBottomPadding = 24.0;
-
-  List<dynamic>? _users;
-  bool _loading = false;
-  bool _hasError = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.preloaded != null) {
-      _users = widget.preloaded;
-    } else {
-      _fetchFollowers();
-    }
-  }
-
-  Future<void> _fetchFollowers() async {
-    if (widget.userId == null || widget.token == null) {
-      setState(() => _users = []);
-      return;
-    }
-    setState(() { _loading = true; _hasError = false; });
-    try {
-      final result = await widget.service.getFollowers(widget.userId!, widget.token!);
-      if (mounted) setState(() { _users = result; _loading = false; });
-    } on Exception catch (e) {
-      debugPrint('[ProfileScreen] Loading followers failed: $e');
-      if (mounted) setState(() { _loading = false; _hasError = true; });
-    }
-  }
-
-  /// Like the other pickers (the Sort sheet): as tall as its people, up to
-  /// [_followSheetMaxHeightFraction] of the screen, and a drag scrolls the list
-  /// inside it rather than raising the whole sheet.
-  @override
-  Widget build(BuildContext context) {
-    // What loads while the sheet is still sliding up waits for it to
-    // arrive: changing height mid-slide shows as a step in the animation.
-    return ArrivalBuilder(builder: (context, arrived) => _buildSheet(context, arrived: arrived));
-  }
-
-  /// Rows the placeholder shows when nobody is expected: about what "nobody
-  /// here" takes, so the sheet barely moves between the two.
-  static const _fewRows = 3;
-
-  /// More placeholder rows than this never fit under the sheet's height.
-  static const _manyRows = 12;
-
-  Widget _buildSheet(BuildContext context, {required bool arrived}) {
-    final lang = context.watch<SettingsProvider>().language;
-    final Widget body;
-    if (_loading || (!arrived && widget.preloaded == null)) {
-      // A row per person on the way, so the sheet opens as tall as it will
-      // be and the list replaces the placeholder without moving it.
-      body = Flexible(
-        child: SingleChildScrollView(
-          physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: _listBottomPadding),
-          child: PeopleSkeleton(
-            rows: widget.expected > 0 ? math.min(widget.expected, _manyRows) : _fewRows,
-            avatarSize: 44,
-            // As tall as a row of the list, the avatar where it will be.
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-          ),
-        ),
-      );
-    } else if (_hasError) {
-      body = LoadErrorView(onRetry: _fetchFollowers);
-    } else if (_users == null || _users!.isEmpty) {
-      body = StateMessage(icon: Icons.people_outline_rounded, message: tr('profile_nobody_here', lang));
-    } else {
-      body = Flexible(
-        child: SheetListSurface(
-          child: ListView.builder(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, _listBottomPadding),
-            itemCount: _users!.length,
-            itemBuilder: (_, i) => _UserTile(user: _users![i]),
-          ),
-        ),
-      );
-    }
-    return SafeArea(
-      top: false,
-      child: AnimatedSize(
-        duration: AppMotion.of(context, AppMotion.short),
-        curve: AppMotion.standard,
-        alignment: Alignment.bottomCenter,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SheetTitle(widget.title),
-            body,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _UserTile extends StatelessWidget {
-  final dynamic user;
-  const _UserTile({required this.user});
-
-  @override
-  Widget build(BuildContext context) {
-    final u = user as Map<String, dynamic>;
-    final id = u['id'] as int?;
-    final name = u['name'] as String? ?? '';
-    final avatar = u['avatar']?['large'] as String?;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      leading: CircleAvatar(
-        radius: 22,
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        backgroundImage: avatar != null ? CachedNetworkImageProvider(avatar) : null,
-        child: avatar == null ? const Icon(Icons.person, size: 22) : null,
-      ),
-      title: BadgedName(name, style: const TextStyle(fontWeight: FontWeight.w500)),
-      onTap: id != null
-          ? () => Navigator.push(context, MaterialPageRoute(
-                builder: (_) => UserProfileScreen(
-                    userId: id, name: name, avatarUrl: avatar)))
-          : null,
-    );
   }
 }

@@ -21,6 +21,7 @@ import '../widgets/motion/rounded_hero.dart';
 import '../widgets/overlay_button.dart';
 import '../widgets/profile/affinity_card.dart';
 import '../widgets/profile/favourite_cards.dart';
+import '../widgets/profile/follow_sheet.dart';
 import '../widgets/profile/profile_card.dart';
 import '../widgets/sheet_list_surface.dart';
 import '../widgets/skeletons.dart';
@@ -342,6 +343,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final totalAnime = (animeStats?['count'] as num?)?.toInt() ?? 0;
     final totalManga = (mangaStats?['count'] as num?)?.toInt() ?? 0;
 
+    final following = (p['followingCount'] as num?)?.toInt();
+    final followers = (p['followersCount'] as num?)?.toInt();
+
     final favAnime = (p['favourites']?['anime']?['nodes'] as List<dynamic>?) ?? [];
     final favManga = (p['favourites']?['manga']?['nodes'] as List<dynamic>?) ?? [];
     // The favourites follow the header's tab; without favourite manga, a
@@ -389,8 +393,20 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             mangaStats: mangaStats,
             scoreFormat: scoreFormatOf(auth.user),
             nameTag: _isFollower ? tr('uprof_follows_you', lang) : null,
-            followingCount: (p['followingCount'] as num?)?.toInt(),
-            followersCount: (p['followersCount'] as num?)?.toInt(),
+            followingCount: following,
+            followersCount: followers,
+            onFollowingTap: () => showFollowSheet(
+              context,
+              title: tr('following', lang),
+              expected: following ?? 0,
+              load: () => _service.getFollowing(widget.userId, auth.token),
+            ),
+            onFollowersTap: () => showFollowSheet(
+              context,
+              title: tr('followers', lang),
+              expected: followers ?? 0,
+              load: () => _service.getFollowers(widget.userId, auth.token),
+            ),
             onCountTap: (type) {
               final count = type == 'MANGA' ? totalManga : totalAnime;
               if (count > 0) _showListSheet(context, type);
