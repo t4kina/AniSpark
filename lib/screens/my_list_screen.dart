@@ -904,7 +904,7 @@ class _SwipeableRowState extends State<_SwipeableRow> {
                                 Icons.task_alt_rounded,
                                 key: const ValueKey('progress-finished'),
                                 size: 13,
-                                color: context.colors.success,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                               const SizedBox(width: 4),
                             ],
@@ -921,7 +921,7 @@ class _SwipeableRowState extends State<_SwipeableRow> {
                             ),
                             // Answers a swipe where the eye already is,
                             // without moving the line it sits on.
-                            ChangeTick(value: _progress),
+                            ChangeBadge(value: _progress),
                           ],
                         ),
                       ),

@@ -50,8 +50,8 @@ void main() {
     });
   });
 
-  group('ChangeTick', () {
-    final tick = find.byIcon(Icons.check_circle_rounded);
+  group('ChangeBadge', () {
+    final tick = find.textContaining(RegExp(r'^[+−]\d+$'));
 
     double scale(WidgetTester tester) => tester
         .widget<Transform>(find.ancestor(of: tick, matching: find.byType(Transform)).first)
@@ -61,26 +61,28 @@ void main() {
     double opacity(WidgetTester tester) =>
         tester.widget<Opacity>(find.ancestor(of: tick, matching: find.byType(Opacity)).first).opacity;
 
-    Color colour(WidgetTester tester) => tester.widget<Icon>(tick).color!;
+    Color colour(WidgetTester tester) => tester.widget<Text>(tick).style!.color!;
 
     /// The tick at the end of a line of text, as a list row has it.
     Widget line(int value) => app(Row(
           mainAxisSize: MainAxisSize.min,
-          children: [const Text('42 / 100', style: TextStyle(fontSize: 12)), ChangeTick(value: value)],
+          children: [const Text('42 / 100', style: TextStyle(fontSize: 12)), ChangeBadge(value: value)],
         ));
 
     testWidgets('nothing is drawn until the value changes', (tester) async {
-      await tester.pumpWidget(app(const ChangeTick(value: 3)));
+      await tester.pumpWidget(app(const ChangeBadge(value: 3)));
 
       expect(tick, findsNothing);
     });
 
     testWidgets('pops in when the value goes up, stays a moment and fades away', (tester) async {
-      await tester.pumpWidget(app(const ChangeTick(value: 3)));
+      await tester.pumpWidget(app(const ChangeBadge(value: 3)));
 
-      await tester.pumpWidget(app(const ChangeTick(value: 4)));
+      await tester.pumpWidget(app(const ChangeBadge(value: 4)));
       await tester.pump(const Duration(milliseconds: 60));
       expect(tick, findsOneWidget);
+      expect(find.text('+1'), findsOneWidget, reason: 'says what changed');
+      expect(find.byType(Icon), findsNothing);
       expect(scale(tester), lessThan(1), reason: 'still growing');
 
       await tester.pump(const Duration(milliseconds: 400));
@@ -95,15 +97,15 @@ void main() {
     });
 
     testWidgets('going down is answered too, in a quieter colour than going up', (tester) async {
-      await tester.pumpWidget(app(const ChangeTick(value: 3)));
-      await tester.pumpWidget(app(const ChangeTick(value: 4)));
+      await tester.pumpWidget(app(const ChangeBadge(value: 3)));
+      await tester.pumpWidget(app(const ChangeBadge(value: 4)));
       await tester.pump(const Duration(milliseconds: 300));
       final up = colour(tester);
       await tester.pumpAndSettle();
 
-      await tester.pumpWidget(app(const ChangeTick(value: 3)));
+      await tester.pumpWidget(app(const ChangeBadge(value: 3)));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(tick, findsOneWidget);
+      expect(find.text('−1'), findsOneWidget);
       expect(colour(tester), isNot(up));
       expect(HSLColor.fromColor(colour(tester)).saturation, lessThan(HSLColor.fromColor(up).saturation));
 
@@ -116,7 +118,7 @@ void main() {
       await tester.pumpWidget(line(3));
       final text = tester.getRect(find.text('42 / 100'));
       final row = tester.getRect(find.byType(Row));
-      final room = tester.getSize(find.byType(ChangeTick));
+      final room = tester.getSize(find.byType(ChangeBadge));
       expect(room.height, 0, reason: 'it is painted over the line, not laid out in it');
 
       await tester.pumpWidget(line(4));
@@ -125,7 +127,7 @@ void main() {
         expect(tick, findsOneWidget);
         expect(tester.getRect(find.text('42 / 100')), text, reason: 'the text holds still');
         expect(tester.getRect(find.byType(Row)), row, reason: 'the line keeps its height');
-        expect(tester.getSize(find.byType(ChangeTick)), room);
+        expect(tester.getSize(find.byType(ChangeBadge)), room);
       }
       // Centred on the line of text, just after it.
       expect(tester.getCenter(tick).dy, moreOrLessEquals(text.center.dy, epsilon: 0.5));
@@ -136,22 +138,32 @@ void main() {
       expect(tester.getRect(find.byType(Row)), row);
     });
 
+    testWidgets('a jump from the editor says how far it went', (tester) async {
+      await tester.pumpWidget(app(const ChangeBadge(value: 3)));
+      await tester.pumpWidget(app(const ChangeBadge(value: 12)));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('+9'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('a second change while it shows starts it again', (tester) async {
-      await tester.pumpWidget(app(const ChangeTick(value: 3)));
-      await tester.pumpWidget(app(const ChangeTick(value: 4)));
+      await tester.pumpWidget(app(const ChangeBadge(value: 3)));
+      await tester.pumpWidget(app(const ChangeBadge(value: 4)));
       await tester.pump(const Duration(milliseconds: 900));
       expect(opacity(tester), lessThan(1));
 
-      await tester.pumpWidget(app(const ChangeTick(value: 5)));
+      await tester.pumpWidget(app(const ChangeBadge(value: 5)));
       await tester.pump(const Duration(milliseconds: 400));
       expect(opacity(tester), 1);
       await tester.pumpAndSettle();
     });
 
     testWidgets('shows without the pop when motion is reduced', (tester) async {
-      await tester.pumpWidget(app(const ChangeTick(value: 3), reduceMotion: true));
+      await tester.pumpWidget(app(const ChangeBadge(value: 3), reduceMotion: true));
 
-      await tester.pumpWidget(app(const ChangeTick(value: 4), reduceMotion: true));
+      await tester.pumpWidget(app(const ChangeBadge(value: 4), reduceMotion: true));
       await tester.pump(const Duration(milliseconds: 60));
       expect(scale(tester), 1);
       await tester.pumpAndSettle();

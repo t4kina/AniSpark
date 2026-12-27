@@ -245,10 +245,10 @@ void main() {
     expect(shown(), 43);
     expect(find.text('42'), findsOneWidget, reason: 'the old value is still rolling out');
     expect(find.text('43'), findsOneWidget, reason: 'the new value is rolling in');
-    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget, reason: 'a tick says it counted');
+    expect(find.textContaining(RegExp(r'^[+−]1$')), findsOneWidget, reason: 'it says it counted');
     await tester.pump(const Duration(milliseconds: 400));
     // The row has slid back by now; the tick is still showing.
-    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^[+−]1$')), findsOneWidget);
     // Up and down only: sideways the row is still easing back from the swipe.
     final titleNow = tester.getRect(find.text('Manga 30'));
     final barNow = tester.getRect(find.byType(ProgressLine));
@@ -260,7 +260,7 @@ void main() {
     expect(log.where((r) => r.query.contains('SaveMediaListEntry')).single.variables['progress'], 43);
     expect(find.text('43'), findsOneWidget);
     expect(find.text('42'), findsNothing, reason: 'the old value rolled away');
-    expect(find.byIcon(Icons.check_circle_rounded), findsNothing, reason: 'the tick has gone');
+    expect(find.textContaining(RegExp(r'^[+−]1$')), findsNothing, reason: 'it has gone');
     // Let the undo snack bar time out.
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
@@ -331,10 +331,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 20));
     }
     expect(shown(), 41);
-    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^[+−]1$')), findsOneWidget);
 
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
+    expect(find.textContaining(RegExp(r'^[+−]1$')), findsNothing);
     // Let the undo snack bar time out.
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
@@ -351,6 +351,12 @@ void main() {
     final reading = find.ancestor(of: find.text('Manga 31'), matching: find.byType(SwipeAction));
     expect(find.descendant(of: finished, matching: find.byKey(const ValueKey('progress-finished'))), findsOneWidget);
     expect(find.descendant(of: finished, matching: find.byType(ProgressLine)), findsNothing);
+    final check = find.byKey(const ValueKey('progress-finished'));
+    expect(
+      tester.widget<Icon>(check).color,
+      Theme.of(tester.element(check)).colorScheme.primary,
+      reason: "in the theme's colour",
+    );
     // The icon font's baseline is not the text's: lined up by baseline the
     // check sits higher than the count on a phone (the test font hides it).
     final rows = tester.widgetList<Row>(

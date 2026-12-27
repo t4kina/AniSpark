@@ -41,44 +41,48 @@ class ProgressLine extends StatelessWidget {
   }
 }
 
-/// A tick that pops in when [value] changes, stays a moment and fades away:
+/// A "+1" that pops in when [value] changes, stays a moment and fades away:
 /// the answer to "did that count?" after adding or taking away an episode.
-/// It is green when the value went up and grey when it went down.
+/// It wears the accent when the value went up and grey when it went down.
 ///
 /// Put it right after the text it belongs to, in a row centred on its cross
-/// axis. It always holds the same width and no height at all: the tick is
+/// axis. It always holds the same width and no height at all: the badge is
 /// painted over the line, centred on it, so showing and going moves
 /// nothing around it.
-class ChangeTick extends StatefulWidget {
-  const ChangeTick({super.key, required this.value, this.size = 14});
+class ChangeBadge extends StatefulWidget {
+  const ChangeBadge({super.key, required this.value});
 
   final int value;
-  final double size;
 
   /// From the pop to the end of the fade.
   static const duration = Duration(milliseconds: 1100);
 
   @override
-  State<ChangeTick> createState() => _ChangeTickState();
+  State<ChangeBadge> createState() => _ChangeBadgeState();
 }
 
-class _ChangeTickState extends State<ChangeTick> with SingleTickerProviderStateMixin {
+class _ChangeBadgeState extends State<ChangeBadge> with SingleTickerProviderStateMixin {
   // The shares of the run spent popping in and, at the end, fading out.
   static const _popUntil = 0.22;
   static const _fadeFrom = 0.72;
-  static const _gap = AppSpace.xs;
+  static const _gap = 6.0;
 
-  late final AnimationController _run = AnimationController(vsync: this, duration: ChangeTick.duration)
+  /// Room for a "+1"; a longer number paints past it.
+  static const _width = 28.0;
+
+  late final AnimationController _run = AnimationController(vsync: this, duration: ChangeBadge.duration)
     ..addStatusListener((status) {
       if (status == AnimationStatus.completed) _run.reset();
     });
-  bool _wentUp = true;
+
+  /// How far the last change went.
+  int _change = 0;
 
   @override
-  void didUpdateWidget(ChangeTick oldWidget) {
+  void didUpdateWidget(ChangeBadge oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.value == oldWidget.value) return;
-    _wentUp = widget.value > oldWidget.value;
+    _change = widget.value - oldWidget.value;
     _run.forward(from: 0);
   }
 
@@ -91,9 +95,8 @@ class _ChangeTickState extends State<ChangeTick> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final reduced = AppMotion.reduced(context);
-    final colors = context.colors;
     return SizedBox(
-      width: _gap + widget.size,
+      width: _gap + _width,
       height: 0,
       child: AnimatedBuilder(
         animation: _run,
@@ -105,24 +108,45 @@ class _ChangeTickState extends State<ChangeTick> with SingleTickerProviderStateM
           // Taller than its box on purpose: it overflows evenly above and
           // below, which centres it on the line without widening the line.
           return OverflowBox(
-            alignment: AlignmentDirectional.centerEnd,
-            minWidth: widget.size,
-            maxWidth: widget.size,
-            minHeight: widget.size,
-            maxHeight: widget.size,
-            child: Opacity(
-              opacity: opacity,
-              child: Transform.scale(
-                scale: scale,
-                child: Icon(
-                  Icons.check_circle_rounded,
-                  size: widget.size,
-                  color: _wentUp ? colors.success : colors.textSecondary,
-                ),
+            alignment: AlignmentDirectional.centerStart,
+            minWidth: 0,
+            maxWidth: double.infinity,
+            minHeight: 0,
+            maxHeight: double.infinity,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: _gap),
+              child: Opacity(
+                opacity: opacity,
+                child: Transform.scale(scale: scale, child: _badge(context)),
               ),
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _badge(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final wentUp = _change > 0;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: wentUp ? cs.primary.withValues(alpha: 0.22) : cs.surfaceContainerHighest,
+        borderRadius: AppRadius.pillAll,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+        child: Text(
+          wentUp ? '+$_change' : '−${-_change}',
+          maxLines: 1,
+          style: TextStyle(
+            fontSize: 11,
+            height: 1.3,
+            fontWeight: FontWeight.w700,
+            // The accent, nearer the text's colour so it reads on its tint.
+            color: wentUp ? Color.lerp(cs.primary, cs.onSurface, 0.35) : context.colors.textSecondary,
+          ),
+        ),
       ),
     );
   }
