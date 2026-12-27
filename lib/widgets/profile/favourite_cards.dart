@@ -8,9 +8,12 @@ import '../motion/cover_hero.dart';
 import '../motion/pressable.dart';
 import '../motion/rounded_hero.dart';
 import '../app_image.dart';
+import '../media_preview.dart';
+import '../people/character_preview.dart';
 
 /// A favourite anime or manga in a profile's horizontal row: shrinks while
-/// pressed and its cover flies into the detail page. [heroScope] must be
+/// pressed and its cover flies into the detail page; holding it shows its
+/// preview. [heroScope] must be
 /// unique on the screen (see `coverHeroTag`).
 class FavouriteMediaCard extends StatelessWidget {
   const FavouriteMediaCard({super.key, required this.media, required this.heroScope});
@@ -42,6 +45,7 @@ class FavouriteMediaCard extends StatelessWidget {
                     builder: (_) => DetailScreen(animeId: id, heroTag: heroTag, initialCoverUrl: image),
                   ),
                 ),
+        onLongPress: id == null ? null : () => showMediaPreview(context, media: media),
         child: SizedBox(
           width: 100,
           child: Column(
@@ -59,7 +63,7 @@ class FavouriteMediaCard extends StatelessWidget {
 }
 
 /// A favourite character in a profile's horizontal row; shrinks while
-/// pressed and opens the character's page.
+/// pressed and opens the character's page; holding it shows their preview.
 class FavouriteCharacterCard extends StatelessWidget {
   const FavouriteCharacterCard({super.key, required this.character});
 
@@ -83,6 +87,7 @@ class FavouriteCharacterCard extends StatelessWidget {
                     builder: (_) => CharacterScreen(characterId: id, name: name, imageUrl: image, heroTag: heroTag),
                   ),
                 ),
+        onLongPress: id == null ? null : () => showCharacterPreview(context, id: id, name: name, imageUrl: image),
         child: SizedBox(
           width: 80,
           child: Column(
