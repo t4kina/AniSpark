@@ -1,6 +1,7 @@
 import 'package:anispark/screens/profile_screen.dart';
 import 'package:anispark/services/api_cache.dart';
 import 'package:anispark/widgets/profile/profile_card.dart';
+import 'package:anispark/widgets/profile/stats_summary.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
@@ -148,6 +149,21 @@ void main() {
     }
     final paragraph = tester.renderObject<RenderParagraph>(find.text('2020s'));
     expect(paragraph.didExceedMaxLines, isFalse, reason: 'the big value is never cut short');
+  });
+
+  testWidgets("the genres card draws its split bar, each part as wide as its genre's share", (tester) async {
+    await _pumpProfile(tester, _StatsAuth(scoreFormat: 'POINT_10', animeScores: const []));
+
+    final parts = find.descendant(
+      of: find.widgetWithText(SummaryCard, 'Genres'),
+      matching: find.byType(ColoredBox),
+    );
+    expect(parts, findsNWidgets(2));
+    final drama = tester.getSize(parts.first);
+    final action = tester.getSize(parts.last);
+    expect(drama.height, 10);
+    expect(action.height, 10);
+    expect(drama.width / action.width, closeTo(5 / 2, 0.01));
   });
 
   testWidgets('the cards follow the tab, and say when a media has nothing', (tester) async {

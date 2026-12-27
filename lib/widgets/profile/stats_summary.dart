@@ -356,6 +356,8 @@ class _GenresCard extends StatelessWidget {
             child: SizedBox(
               height: 10,
               child: Row(
+                // The parts have no height of their own.
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final (i, genre) in shown.indexed) ...[
                     if (i > 0) const SizedBox(width: 2),
