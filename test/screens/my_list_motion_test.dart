@@ -27,7 +27,7 @@ import '../helpers/mock_anilist.dart';
 // episode notifications, whose plugin isn't available under `flutter test`.
 const _mangaTab = 1;
 
-Map<String, dynamic> _entry(int mediaId, {int progress = 3}) => {
+Map<String, dynamic> _entry(int mediaId, {int progress = 3, int? year}) => {
       'id': mediaId * 10,
       'mediaId': mediaId,
       'progress': progress,
@@ -38,6 +38,7 @@ Map<String, dynamic> _entry(int mediaId, {int progress = 3}) => {
         'id': mediaId,
         'title': {'english': 'Manga $mediaId'},
         'chapters': 100,
+        'startDate': {'year': year, 'month': null, 'day': null},
       },
     };
 
@@ -121,6 +122,44 @@ void main() {
         reason: 'titled with the user\'s name');
     expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Profile')), findsOneWidget);
     expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Settings')), findsOneWidget);
+  });
+
+  testWidgets('sorts each section by release date, newest or oldest first', (tester) async {
+    lists = [
+      _list('Reading', [_entry(1, year: 2015), _entry(2), _entry(3, year: 2024), _entry(4, year: 1999)],
+          status: 'CURRENT'),
+    ];
+    await pumpList(tester, size: const Size(393, 852));
+    List<String> shown() {
+      final titles = [for (var i = 1; i <= 4; i++) 'Manga $i'];
+      return titles..sort((a, b) => tester.getTopLeft(find.text(a)).dy.compareTo(tester.getTopLeft(find.text(b)).dy));
+    }
+
+    Future<void> sortBy(String option) async {
+      await tester.tap(find.byIcon(Icons.swap_vert));
+      await tester.pumpAndSettle();
+      for (final label in [
+        'Last Updated',
+        'Alphabetical (A–Z)',
+        'Rating (Highest)',
+        'Rating (Lowest)',
+        'Release date (Newest)',
+        'Release date (Oldest)',
+      ]) {
+        expect(find.text(label).hitTestable(), findsOneWidget, reason: 'every option fits without scrolling');
+      }
+      await tester.tap(find.text(option));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    expect(shown(), ['Manga 1', 'Manga 2', 'Manga 3', 'Manga 4']);
+    await sortBy('Release date (Newest)');
+    expect(shown(), ['Manga 3', 'Manga 1', 'Manga 4', 'Manga 2']);
+    await sortBy('Release date (Oldest)');
+    expect(shown(), ['Manga 4', 'Manga 1', 'Manga 3', 'Manga 2']);
+    await sortBy('Last Updated');
+    expect(shown(), ['Manga 1', 'Manga 2', 'Manga 3', 'Manga 4']);
   });
 
   testWidgets('a section folds with its chevron turning to point at it', (tester) async {

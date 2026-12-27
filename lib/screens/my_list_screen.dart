@@ -10,6 +10,7 @@ import '../providers/settings_provider.dart';
 import '../utils/haptics.dart';
 import '../utils/translations.dart' show tr, trf;
 import '../utils/refresh_notifier.dart';
+import '../utils/release_date_sort.dart';
 import '../utils/score_utils.dart';
 import '../utils/tab_reselect.dart';
 import '../theme/app_colors.dart';
@@ -40,7 +41,7 @@ import '../services/notification_service.dart';
 import '../widgets/load_error_view.dart';
 import '../widgets/app_image.dart';
 
-enum _SortMode { lastUpdated, alphabetical, ratingHigh, ratingLow }
+enum _SortMode { lastUpdated, alphabetical, ratingHigh, ratingLow, releaseNewest, releaseOldest }
 
 // ─── Standalone Anime List Screen ──────────────────────────────────────────
 
@@ -209,12 +210,16 @@ class _ListTabScreenState extends State<_ListTabScreen> {
                   _SortMode.alphabetical => tr('alphabetical', lang),
                   _SortMode.ratingHigh => tr('rating_high', lang),
                   _SortMode.ratingLow => tr('rating_low', lang),
+                  _SortMode.releaseNewest => tr('release_newest', lang),
+                  _SortMode.releaseOldest => tr('release_oldest', lang),
                 },
                 iconOf: (mode) => switch (mode) {
                   _SortMode.lastUpdated => Icons.history,
                   _SortMode.alphabetical => Icons.sort_by_alpha,
                   _SortMode.ratingHigh => Icons.star,
                   _SortMode.ratingLow => Icons.star_outline,
+                  _SortMode.releaseNewest => Icons.calendar_month,
+                  _SortMode.releaseOldest => Icons.calendar_month_outlined,
                 },
                 current: _sortMode,
                 onSelected: (mode) => setState(() => _sortMode = mode),
@@ -538,6 +543,10 @@ class _MediaListState extends State<_MediaList>
         result.sort((a, b) => ((b['score'] as num?) ?? 0).compareTo((a['score'] as num?) ?? 0));
       case _SortMode.ratingLow:
         result.sort((a, b) => ((a['score'] as num?) ?? 0).compareTo((b['score'] as num?) ?? 0));
+      case _SortMode.releaseNewest:
+        result = sortedByReleaseDate(result, newestFirst: true);
+      case _SortMode.releaseOldest:
+        result = sortedByReleaseDate(result, newestFirst: false);
       case _SortMode.lastUpdated:
         break;
     }

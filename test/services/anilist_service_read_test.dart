@@ -37,6 +37,8 @@ void main() {
 
       await service.getUserAnimeList(42, token);
 
+      expect(log.single.query, contains('startDate { year month day }'), reason: 'to sort by release date');
+
       expect(log.single.variables, {'userId': 42});
       expect(log.single.authorization, 'Bearer $token');
     });
@@ -122,6 +124,8 @@ void main() {
       });
 
       await service.getUserMangaList(7, token);
+
+      expect(log.single.query, contains('startDate { year month day }'), reason: 'to sort by release date');
 
       expect(log.single.variables, {'userId': 7});
       expect(log.single.authorization, 'Bearer $token');

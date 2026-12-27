@@ -326,6 +326,7 @@ class AniListService {
                 id title { romaji english native }
                 coverImage { large }
                 episodes averageScore genres
+                startDate { year month day }
                 nextAiringEpisode { episode airingAt }
               }
             }
@@ -363,6 +364,7 @@ class AniListService {
                 id title { romaji english native }
                 coverImage { large }
                 chapters averageScore genres
+                startDate { year month day }
               }
             }
           }
