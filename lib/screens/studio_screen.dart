@@ -153,6 +153,9 @@ class _StudioScreenState extends State<StudioScreen> with PagedLoading {
           (final StudioDetail studio, _) => AppRefreshIndicator(
               key: const ValueKey('content'),
               onRefresh: _refresh,
+              // The app bar scrolls with the page, so the list starts at the
+              // top of the screen; the spinner stays below the status bar.
+              edgeOffset: MediaQuery.paddingOf(context).top,
               child: _page(name, lang, controller: _scroll, slivers: _content(studio, lang)),
             ),
           (null, true) => _page(

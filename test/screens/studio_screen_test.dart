@@ -7,6 +7,7 @@ import 'package:anispark/utils/translations.dart';
 import 'package:anispark/widgets/motion/cover_hero.dart';
 import 'package:anispark/widgets/people/media_cover_tile.dart';
 import 'package:anispark/widgets/skeletons.dart';
+import 'package:flutter/material.dart' show RefreshIndicator;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
@@ -67,6 +68,15 @@ void main() {
     await tester.pumpWidget(appWith(StudioScreen(studioId: 11, name: 'Madhouse', api: api), cache: cache));
     await settle(tester);
   }
+
+  testWidgets('the refresh spinner comes down below the status bar, clear of the notch', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 59);
+    addTearDown(tester.view.reset);
+    await pumpStudio(tester, apiAnswering((_) => _studio(main: _page([1]), other: _page([]))));
+
+    expect(tester.widget<RefreshIndicator>(find.byType(RefreshIndicator)).edgeOffset, 59);
+  });
 
   testWidgets('shows the main productions, then the rest, and caches them', (tester) async {
     await pumpStudio(

@@ -73,6 +73,13 @@ Future<void> _open(WidgetTester tester, String title) async {
 }
 
 void main() {
+  testWidgets('the refresh spinner comes down below the status bar, clear of the notch', (tester) async {
+    tester.view.padding = const FakeViewPadding(top: 59);
+    await _pumpProfile(tester, _StatsAuth(scoreFormat: 'POINT_10', animeScores: const []));
+
+    expect(tester.widget<RefreshIndicator>(find.byType(RefreshIndicator)).edgeOffset, 59);
+  });
+
   testWidgets('the favourites follow the tab: Manga shows the favourite manga', (tester) async {
     final auth = _StatsAuth(scoreFormat: 'POINT_10', animeScores: const [])
       ..favoriteAnime = [_favourite(1, 'Frieren')]
