@@ -126,9 +126,9 @@ void main() {
     final button = tester.getRect(find.ancestor(of: find.byIcon(Icons.more_horiz), matching: find.byType(Container)).first);
     final follows = tester.getRect(find.textContaining('Following', findRichText: true).first);
     final stats = tester.getRect(find.byKey(const ValueKey('profile-stat-0')));
-    expect(button.top - banner.bottom, 20);
+    expect(button.top - banner.bottom, 34);
     expect(tester.getTopLeft(find.text('Faye')).dy, greaterThan(button.bottom), reason: 'still clear of the name');
-    expect(stats.top - follows.bottom, 20);
+    expect(stats.top - follows.bottom, 24);
   });
 
   testWidgets('pulled down past the top, the background stretches up instead of leaving a gap', (tester) async {

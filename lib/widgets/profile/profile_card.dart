@@ -139,10 +139,10 @@ const _avatarOverlap = 40.0;
 
 /// The buttons' height, and the gap between the banner and them.
 const _actionHeight = 36.0;
-const _actionTop = 20.0;
+const _actionTop = 34.0;
 
 /// The gap between the buttons and the name.
-const _nameGap = 6.0;
+const _nameGap = 2.0;
 
 class _ProfileCardState extends State<ProfileCard> {
   bool _manga = false;
@@ -363,7 +363,7 @@ class _ProfileCardState extends State<ProfileCard> {
             ],
           ),
         ],
-        const SizedBox(height: 20),
+        const SizedBox(height: 24),
         FadeSwitcher(
           child: KeyedSubtree(
             key: ValueKey(_manga),

@@ -12,6 +12,13 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/memory_cache_store.dart';
 import 'screen_harness.dart';
 
+/// Tall enough for the whole page: what is below the fold isn't built.
+void _tallScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
 void main() {
   final offline = OfflineHttpOverrides();
   late ApiCache cache;
@@ -49,6 +56,7 @@ void main() {
 
   testWidgets('shows the cached profile and activity when offline',
       (tester) async {
+    _tallScreen(tester);
     await cache.write('anon:profile:7', {
       'id': 7,
       'name': 'Faye Valentine',
@@ -129,6 +137,7 @@ void main() {
   });
 
   testWidgets("a friend's favourites follow the tab, and stay put on Manga without favourite manga", (tester) async {
+    _tallScreen(tester);
     Map<String, dynamic> media(int id, String title) => {
           'id': id,
           'title': {'romaji': title, 'english': title},

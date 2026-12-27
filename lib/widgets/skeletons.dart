@@ -320,7 +320,7 @@ class ProfileSkeleton extends StatelessWidget {
                 // The banner, edge to edge from the top, as the card has it.
                 SkeletonBox(height: ProfileCard.bannerHeight(context), radius: 0),
                 Padding(
-                  padding: EdgeInsets.fromLTRB(16, avatar.bottom - ProfileCard.bannerHeight(context) + 20, 16, 0),
+                  padding: EdgeInsets.fromLTRB(16, ProfileCard.nameTop(context) - ProfileCard.bannerHeight(context) + 2, 16, 0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
