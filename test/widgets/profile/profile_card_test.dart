@@ -126,7 +126,7 @@ void main() {
   });
 
   group('the name is close to the avatar, and nothing sits on anything', () {
-    Future<void> pumpCard(WidgetTester tester, {required String name, double? actionsTop, String? nameTag}) async {
+    Future<void> pumpCard(WidgetTester tester, {required String name}) async {
       tester.view.physicalSize = const Size(393, 852);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -134,9 +134,13 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
-            child: actionsTop == null
-                ? ProfileCard(name: name, lang: 'en', bannerUrl: _banner, nameTag: nameTag, actions: [button])
-                : ProfileCard(name: name, lang: 'en', bannerUrl: _banner, actionsTop: actionsTop, actions: [button]),
+            child: ProfileCard(
+              name: name,
+              lang: 'en',
+              bannerUrl: _banner,
+              nameTag: 'Follows you',
+              actions: [button],
+            ),
           ),
         ),
       ));
@@ -149,23 +153,19 @@ void main() {
         tester.getRect(find.ancestor(of: find.text('Settings'), matching: find.byType(Container)).first);
 
     for (final name in ['Faye', 'TwentyCharactersName', 't4kina']) {
-      for (final actionsTop in [null, 34.0]) {
-        testWidgets('$name, buttons at ${actionsTop ?? 'their usual place'}', (tester) async {
-          await pumpCard(tester, name: name, actionsTop: actionsTop, nameTag: 'Follows you');
+      testWidgets(name, (tester) async {
+        await pumpCard(tester, name: name);
 
-          final banner = tester.getRect(find.byType(AppImage));
-          final avatar = tester.getRect(find.byType(CircleAvatar));
-          final button = buttonRect(tester);
-          final text = tester.getRect(find.text(name));
-          expect(button.top - banner.bottom, actionsTop ?? 10);
-          expect(text.top - avatar.bottom, inInclusiveRange(4, 12));
-          expect(text.overlaps(button), isFalse);
-          expect(text.right, lessThanOrEqualTo(393 - 16));
-          if (actionsTop == null) {
-            expect(tester.getRect(find.text('Follows you')).overlaps(button), isFalse);
-          }
-        });
-      }
+        final banner = tester.getRect(find.byType(AppImage));
+        final avatar = tester.getRect(find.byType(CircleAvatar));
+        final button = buttonRect(tester);
+        final text = tester.getRect(find.text(name));
+        expect(button.top - banner.bottom, 15);
+        expect(text.top - avatar.bottom, inInclusiveRange(4, 12));
+        expect(text.top, greaterThan(button.bottom));
+        expect(tester.getRect(find.text('Follows you')).top, greaterThan(button.bottom));
+        expect(text.right, lessThanOrEqualTo(393 - 16));
+      });
     }
   });
 
@@ -182,7 +182,6 @@ void main() {
             bannerUrl: _banner,
             animeStats: _animeStats,
             mangaStats: _mangaStats,
-            actionsTop: 34,
             actions: [
               ProfileCard.roundButton(icon: Icons.more_horiz, tooltip: 'More', onPressed: () {}),
             ],
@@ -198,8 +197,8 @@ void main() {
     final button = tester.getRect(find.ancestor(of: find.byIcon(Icons.more_horiz), matching: find.byType(Container)).first);
     final follows = tester.getRect(find.textContaining('Following', findRichText: true).first);
     final stats = tester.getRect(find.byKey(const ValueKey('profile-stat-0')));
-    expect(button.top - banner.bottom, 34);
-    expect(tester.getRect(find.text('Faye')).right, lessThan(button.left), reason: 'still clear of the name');
+    expect(button.top - banner.bottom, 15);
+    expect(tester.getTopLeft(find.text('Faye')).dy, greaterThan(button.bottom), reason: 'still clear of the name');
     expect(stats.top - follows.bottom, 16);
   });
 

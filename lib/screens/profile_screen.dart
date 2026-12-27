@@ -251,8 +251,6 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
                 mangaStats: mangaStats,
                 scoreFormat: scoreFormat,
                 onCountTap: (type) => MainNavigation.navigateToTab(type == 'MANGA' ? 1 : 0),
-                // Lower than on other people's profiles.
-                actionsTop: 34,
                 actions: [
                   ProfileCard.secondaryButton(
                     label: tr('settings', lang),

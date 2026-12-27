@@ -36,7 +36,6 @@ class ProfileCard extends StatefulWidget {
     this.scoreFormat,
     this.nameTag,
     this.actions = const [],
-    this.actionsTop = 10,
     this.followingCount,
     this.followersCount,
     this.onFollowingTap,
@@ -69,9 +68,6 @@ class ProfileCard extends StatefulWidget {
   /// [ProfileCard.primaryButton], [ProfileCard.secondaryButton] and
   /// [ProfileCard.roundButton].
   final List<Widget> actions;
-
-  /// The gap between the banner and [actions].
-  final double actionsTop;
 
   /// The follow counts, as a line of text; the line is left out without
   /// either.
@@ -141,11 +137,13 @@ const _avatarLeft = _side - _avatarRing;
 /// How far the avatar reaches up into the banner.
 const _avatarOverlap = 40.0;
 
-/// The buttons' height.
+/// The buttons' height, and the gap between the banner and them.
 const _actionHeight = 36.0;
+const _actionTop = 15.0;
 
-/// The gap between the banner and the name, which is just below the avatar.
-const _nameTop = 50.0;
+/// The gap between the banner and the name, which is just below the avatar
+/// and the buttons.
+const _nameTop = 54.0;
 
 class _ProfileCardState extends State<ProfileCard> {
   bool _manga = false;
@@ -240,8 +238,23 @@ class _ProfileCardState extends State<ProfileCard> {
             children: [
               SizedBox(height: banner),
               Padding(
+                padding: const EdgeInsets.fromLTRB(_side, _actionTop, _side, _nameTop - _actionTop - _actionHeight),
+                child: SizedBox(
+                  height: _actionHeight,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      for (final (i, action) in widget.actions.indexed) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        action,
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
                 padding: const EdgeInsets.symmetric(horizontal: _side),
-                child: _nameAndActions(context),
+                child: _name(context),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(_side, 4, _side, 0),
@@ -298,49 +311,6 @@ class _ProfileCardState extends State<ProfileCard> {
         onTap: () => showAvatarViewer(context, url: avatar, heroTag: heroTag),
         child: ringed,
       ),
-    );
-  }
-
-  /// The buttons at the right and the name under the avatar. Buttons low
-  /// enough to reach the name's line have it beside them, never under.
-  Widget _nameAndActions(BuildContext context) {
-    final actions = SizedBox(
-      height: _actionHeight,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (i, action) in widget.actions.indexed) ...[
-            if (i > 0) const SizedBox(width: 8),
-            action,
-          ],
-        ],
-      ),
-    );
-    final roomToName = _nameTop - widget.actionsTop - _actionHeight;
-    if (roomToName >= 0) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(height: widget.actionsTop),
-          Align(alignment: Alignment.centerRight, child: actions),
-          SizedBox(height: roomToName),
-          _name(context),
-        ],
-      );
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(top: _nameTop),
-            // A long name shrinks to the room the buttons leave.
-            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _name(context)),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Padding(padding: EdgeInsets.only(top: widget.actionsTop), child: actions),
-      ],
     );
   }
 

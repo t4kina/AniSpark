@@ -183,6 +183,8 @@ void main() {
           tester.getRect(find.text('Manga').first),
           tester.getRect(find.byType(ProfileCard)),
         ];
+    double buttonTop(String label) =>
+        tester.getTopLeft(find.ancestor(of: find.text(label), matching: find.byType(Container)).first).dy;
 
     await tester.pumpWidget(appWith(
       const ProfileScreen(),
@@ -191,6 +193,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
     final own = places();
+    expect(buttonTop('Settings'), ProfileCard.bannerHeight(tester.element(find.byType(ProfileCard))) + 15,
+        reason: 'close under the banner');
 
     await cache.write('anon:profile:7', {
       'id': 7,
