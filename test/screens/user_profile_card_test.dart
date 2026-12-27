@@ -54,6 +54,8 @@ void main() {
       return jsonResponse({
         'data': {
           'User': {'id': _otherId, 'name': 'Faye Valentine', 'isFollowing': following, 'isFollower': isFollower},
+          'followersPage': {'pageInfo': {'total': following ? 41 : 40}},
+          'followingPage': {'pageInfo': {'total': 12}},
         },
       });
   }
@@ -104,6 +106,23 @@ void main() {
     expect(following, isTrue);
     expect(find.text('Following'), findsOneWidget);
     expect(find.text('Follow'), findsNothing);
+  });
+
+  testWidgets('their follow counts are on the card, and following them counts you in', (tester) async {
+    await pumpProfile(tester);
+    expect(find.text('12 Following', findRichText: true), findsOneWidget);
+    expect(find.text('40 Followers', findRichText: true), findsOneWidget);
+
+    await tester.tap(find.text('Follow'));
+    await tester.pumpAndSettle();
+    expect(find.text('41 Followers', findRichText: true), findsOneWidget);
+    expect(find.text('12 Following', findRichText: true), findsOneWidget);
+
+    await tester.tap(find.text('Following'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unfollow'));
+    await tester.pumpAndSettle();
+    expect(find.text('40 Followers', findRichText: true), findsOneWidget);
   });
 
   testWidgets('when following, the button offers Unfollow beside Block and Report', (tester) async {

@@ -536,6 +536,9 @@ class AniListService {
     return result;
   }
 
+  /// Fetches another user's profile, with how many people they follow and
+  /// are followed by as `followingCount` and `followersCount` (null when
+  /// AniList doesn't say).
   Future<Map<String, dynamic>?> getPublicUserProfile(int userId, {String? token}) async {
     const query = '''
       query(\$userId: Int!) {
@@ -563,11 +566,26 @@ class AniListService {
             }
           }
         }
+        followersPage: Page(page: 1, perPage: 1) {
+          pageInfo { total }
+          followers(userId: \$userId) { id }
+        }
+        followingPage: Page(page: 1, perPage: 1) {
+          pageInfo { total }
+          following(userId: \$userId) { id }
+        }
       }
     ''';
     final response = await _post(jsonEncode({'query': query, 'variables': {'userId': userId}}), token);
     if (response.statusCode != 200) return null;
-    return jsonDecode(response.body)['data']['User'] as Map<String, dynamic>?;
+    final data = jsonDecode(response.body)['data'];
+    final user = data['User'] as Map<String, dynamic>?;
+    if (user == null) return null;
+    return {
+      ...user,
+      'followersCount': data['followersPage']?['pageInfo']?['total'],
+      'followingCount': data['followingPage']?['pageInfo']?['total'],
+    };
   }
 
   Future<List<dynamic>> getUserRecentActivity(int userId, {String? token}) async {

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:anispark/screens/profile_screen.dart';
 import 'package:anispark/screens/user_profile_screen.dart';
 import 'package:anispark/services/api_cache.dart';
 import 'package:anispark/utils/translations.dart';
@@ -9,6 +10,7 @@ import 'package:anispark/widgets/skeletons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/fake_auth_service.dart';
 import '../helpers/memory_cache_store.dart';
 import 'screen_harness.dart';
 
@@ -165,6 +167,45 @@ void main() {
     expect(find.text('FAVORITE MANGA'), findsOneWidget);
     expect(find.text('Vagabond'), findsOneWidget);
     expect(find.text('Cowboy Bebop'), findsNothing);
+  });
+
+  testWidgets("a friend's stats and tabs are where one's own profile has them", (tester) async {
+    tester.view.physicalSize = const Size(393, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const statistics = {
+      'anime': {'count': 5, 'meanScore': 80, 'episodesWatched': 60, 'minutesWatched': 1440},
+      'manga': {'count': 2, 'meanScore': 70, 'chaptersRead': 30, 'volumesRead': 3},
+    };
+    List<Rect> places() => [
+          for (var i = 0; i < 3; i++) tester.getRect(find.byKey(ValueKey('profile-stat-$i'))),
+          tester.getRect(find.text('Anime').first),
+          tester.getRect(find.text('Manga').first),
+          tester.getRect(find.byType(ProfileCard)),
+        ];
+
+    await tester.pumpWidget(appWith(
+      const ProfileScreen(),
+      cache: cache,
+      auth: FakeAuthService(fakeToken: 'token', fakeUser: {'id': 1, 'name': 'Spike', 'statistics': statistics}),
+    ));
+    await tester.pumpAndSettle();
+    final own = places();
+
+    await cache.write('anon:profile:7', {
+      'id': 7,
+      'name': 'Faye',
+      'isFollowing': false,
+      'isFollower': false,
+      // One digit, like the other's: the wide test font would wrap the line.
+      'followingCount': 2,
+      'followersCount': 4,
+      'statistics': statistics,
+    });
+    await tester.pumpWidget(const SizedBox());
+    await pumpProfile(tester);
+    await tester.pumpAndSettle();
+    expect(places(), own);
   });
 
   testWidgets('the list sheet shows the shape of its rows, not a spinner, while it loads', (tester) async {

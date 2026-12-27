@@ -252,6 +252,36 @@ void main() {
     });
   });
 
+  group('getPublicUserProfile', () {
+    test('brings the follow counts with the profile, in one request', () async {
+      final log = <RecordedRequest>[];
+      final service = AniListService(
+        client: mockAniList(log, (_) => jsonResponse({
+              'data': {
+                'User': {'id': 7, 'name': 'Faye'},
+                'followersPage': {'pageInfo': {'total': 658}},
+                'followingPage': {'pageInfo': {'total': 134}},
+              },
+            })),
+      );
+
+      final profile = await service.getPublicUserProfile(7);
+
+      expect(profile, {'id': 7, 'name': 'Faye', 'followersCount': 658, 'followingCount': 134});
+      expect(log, hasLength(1));
+    });
+
+    test('has no counts when AniList sends none, and no profile without a user', () async {
+      Future<Map<String, dynamic>?> profileFrom(Map<String, dynamic> data) =>
+          AniListService(client: mockAniList([], (_) => jsonResponse({'data': data}))).getPublicUserProfile(7);
+
+      final profile = await profileFrom({'User': {'id': 7}, 'followersPage': null, 'followingPage': null});
+      expect(profile?['followersCount'], isNull, reason: 'unknown is not zero');
+      expect(profile?['followingCount'], isNull);
+      expect(await profileFrom({'User': null}), isNull);
+    });
+  });
+
   group('getUserFollowCounts', () {
     test('parses followersPage and followingPage pageInfo totals', () async {
       final service = serviceReturning({

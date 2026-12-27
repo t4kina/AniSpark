@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../widgets/status_bar_scroll_to_top.dart';
@@ -194,8 +196,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final nowFollowing = result;
     if (nowFollowing) lightHaptic();
     final profile = _profile;
-    final updated =
-        profile == null ? null : {...profile, 'isFollowing': nowFollowing};
+    final followers = profile?['followersCount'] as num?;
+    final updated = profile == null
+        ? null
+        : {
+            ...profile,
+            'isFollowing': nowFollowing,
+            // The viewer is now one of them, or no longer is.
+            if (followers != null) 'followersCount': math.max(0, followers.toInt() + (nowFollowing ? 1 : -1)),
+          };
     if (mounted) {
       setState(() {
         if (updated != null) _profile = updated;
@@ -380,6 +389,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             mangaStats: mangaStats,
             scoreFormat: scoreFormatOf(auth.user),
             nameTag: _isFollower ? tr('uprof_follows_you', lang) : null,
+            followingCount: (p['followingCount'] as num?)?.toInt(),
+            followersCount: (p['followersCount'] as num?)?.toInt(),
             onCountTap: (type) {
               final count = type == 'MANGA' ? totalManga : totalAnime;
               if (count > 0) _showListSheet(context, type);
