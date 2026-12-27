@@ -6,6 +6,7 @@ import 'package:anispark/services/api_cache.dart';
 import 'package:anispark/services/discover_api.dart';
 import 'package:anispark/utils/translations.dart';
 import 'package:anispark/widgets/anime_card.dart';
+import 'package:anispark/widgets/app_button.dart';
 import 'package:anispark/widgets/motion/pressable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -80,5 +81,30 @@ void main() {
     expect(aboveFirst, closeTo(belowFirst, 1), reason: gaps);
     expect(aboveSecond, closeTo(belowSecond, 1), reason: gaps);
     expect(aboveFirst, closeTo(aboveSecond, 1), reason: 'both lines alike: $gaps');
+  });
+
+  testWidgets('the shortcuts leave as much room under them as the rows below do', (tester) async {
+    tester.view.physicalSize = const Size(400, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final cache = ApiCache(MemoryCacheStore());
+    await cache.write('discover:topAiring', [_show(3, 'Top Airing Show')]);
+    await cache.write('discover:trendingManga', [_show(4, 'Trending Manga')]);
+    await cache.write('discover:topManga', [_show(5, 'Top Manga')]);
+    final discover = DiscoverApi(
+      service: AniListService(client: mockAniList([], (_) => jsonResponse({}, status: 500))),
+    );
+    await tester.pumpWidget(appWith(HomeScreen(discover: discover), cache: cache));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump();
+    }
+
+    double topOf(String text) => tester.getTopLeft(find.text(_en(text))).dy;
+    final row = find.ancestor(of: find.text('Trending Manga'), matching: find.byType(AnimeCard));
+    final betweenRows = topOf('home_top_manga') - tester.getBottomLeft(row).dy;
+    final shortcut = find.widgetWithText(AppButton, _en('cal_shortcut'));
+    final underShortcuts = topOf('trending') - tester.getBottomLeft(shortcut).dy;
+
+    expect(underShortcuts, closeTo(betweenRows, 1));
   });
 }

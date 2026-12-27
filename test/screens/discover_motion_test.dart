@@ -45,6 +45,8 @@ void main() {
     expect(tags.toSet(), hasLength(tags.length), reason: 'no two heroes share a tag');
 
     // The first row's card (the spotlight above it has the title too).
+    await tester.ensureVisible(find.byType(AnimeCard).first);
+    await tester.pump();
     await tester.tap(find.byType(AnimeCard).first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
