@@ -36,6 +36,7 @@ class ProfileCard extends StatefulWidget {
     this.scoreFormat,
     this.nameTag,
     this.actions = const [],
+    this.actionsTop = 10,
     this.followingCount,
     this.followersCount,
     this.onFollowingTap,
@@ -69,6 +70,9 @@ class ProfileCard extends StatefulWidget {
   /// [ProfileCard.roundButton].
   final List<Widget> actions;
 
+  /// The gap between the banner and [actions].
+  final double actionsTop;
+
   /// The follow counts, as a line of text; the line is left out without
   /// either.
   final int? followingCount;
@@ -99,7 +103,7 @@ class ProfileCard extends StatefulWidget {
   }
 
   /// Where the name is on the page.
-  static double nameTop(BuildContext context) => bannerHeight(context) + _actionTop + _actionHeight + _nameGap;
+  static double nameTop(BuildContext context) => bannerHeight(context) + _nameTop;
 
   /// Where the avatar is on the page, for a placeholder that shows it
   /// before the header is there.
@@ -137,12 +141,11 @@ const _avatarLeft = _side - _avatarRing;
 /// How far the avatar reaches up into the banner.
 const _avatarOverlap = 40.0;
 
-/// The buttons' height, and the gap between the banner and them.
+/// The buttons' height.
 const _actionHeight = 36.0;
-const _actionTop = 34.0;
 
-/// The gap between the buttons and the name.
-const _nameGap = 2.0;
+/// The gap between the banner and the name, which is just below the avatar.
+const _nameTop = 50.0;
 
 class _ProfileCardState extends State<ProfileCard> {
   bool _manga = false;
@@ -235,27 +238,16 @@ class _ProfileCardState extends State<ProfileCard> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(height: banner + _actionTop),
+              SizedBox(height: banner),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: _side),
-                child: SizedBox(
-                  height: _actionHeight,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      for (final (i, action) in widget.actions.indexed) ...[
-                        if (i > 0) const SizedBox(width: 8),
-                        action,
-                      ],
-                    ],
-                  ),
-                ),
+                child: _nameAndActions(context),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(_side, _nameGap, _side, 0),
+                padding: const EdgeInsets.fromLTRB(_side, 4, _side, 0),
                 child: _details(context),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 6),
               _tabs(context),
             ],
           ),
@@ -309,8 +301,73 @@ class _ProfileCardState extends State<ProfileCard> {
     );
   }
 
-  /// Name, a line of who they are, the follows and the stats. No @handle:
-  /// on AniList it would only be the name again.
+  /// The buttons at the right and the name under the avatar. Buttons low
+  /// enough to reach the name's line have it beside them, never under.
+  Widget _nameAndActions(BuildContext context) {
+    final actions = SizedBox(
+      height: _actionHeight,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (i, action) in widget.actions.indexed) ...[
+            if (i > 0) const SizedBox(width: 8),
+            action,
+          ],
+        ],
+      ),
+    );
+    final roomToName = _nameTop - widget.actionsTop - _actionHeight;
+    if (roomToName >= 0) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(height: widget.actionsTop),
+          Align(alignment: Alignment.centerRight, child: actions),
+          SizedBox(height: roomToName),
+          _name(context),
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: _nameTop),
+            // A long name shrinks to the room the buttons leave.
+            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _name(context)),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Padding(padding: EdgeInsets.only(top: widget.actionsTop), child: actions),
+      ],
+    );
+  }
+
+  /// No @handle: on AniList it would only be the name again.
+  Widget _name(BuildContext context) => Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          BadgedName(
+            widget.name,
+            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
+          ),
+          if (widget.nameTag != null)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                child: Text(widget.nameTag!, style: TextStyle(fontSize: 12, color: context.colors.textSecondary)),
+              ),
+            ),
+        ],
+      );
+
+  /// A line of who they are, the follows and the stats.
   Widget _details(BuildContext context) {
     final lang = widget.lang;
     final ink = Theme.of(context).colorScheme.onSurface;
@@ -320,25 +377,6 @@ class _ProfileCardState extends State<ProfileCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          children: [
-            BadgedName(widget.name, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: ink)),
-            if (widget.nameTag != null)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                  child: Text(widget.nameTag!, style: TextStyle(fontSize: 12, color: soft)),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
         Wrap(
           spacing: 14,
           runSpacing: 4,
@@ -350,7 +388,7 @@ class _ProfileCardState extends State<ProfileCard> {
           ],
         ),
         if (widget.followingCount != null || widget.followersCount != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 18,
             runSpacing: 4,
@@ -362,7 +400,7 @@ class _ProfileCardState extends State<ProfileCard> {
             ],
           ),
         ],
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         FadeSwitcher(
           child: KeyedSubtree(
             key: ValueKey(_manga),
@@ -473,7 +511,7 @@ class _ProfileCardState extends State<ProfileCard> {
               widget.onMediaChanged?.call(manga);
             },
             child: SizedBox(
-              height: 50,
+              height: 46,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
