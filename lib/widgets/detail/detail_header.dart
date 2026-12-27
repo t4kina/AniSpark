@@ -74,7 +74,10 @@ class DetailHeader extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [surface.withValues(alpha: 0), surface.withValues(alpha: 0.7), surface],
-                  stops: const [0, 0.6, 1],
+                  // Solid a few pixels before the banner ends: scrolled to
+                  // between two pixels its edge is drawn half transparent,
+                  // and showed as a thin line.
+                  stops: const [0, 0.6, 0.96],
                 ),
               ),
             ),

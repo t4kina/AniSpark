@@ -1,5 +1,9 @@
+import 'dart:ui' as ui;
+
 import 'package:anispark/widgets/detail/detail_header.dart';
+import 'package:anispark/widgets/motion/stretchy_banner.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -30,5 +34,53 @@ void main() {
     expect(cover.top, greaterThan(banner.height / 2), reason: 'the cover sits low, in the banner');
     expect(cover.bottom, greaterThan(banner.bottom), reason: 'and steps just past it');
     expect(title.top, greaterThan(cover.bottom), reason: 'the title comes after the cover');
+  });
+
+  testWidgets('no line shows where the banner ends, wherever the page is scrolled to', (tester) async {
+    const surface = Color(0xFF14121C);
+    const ratio = 3.0;
+    tester.view.physicalSize = const Size(393 * ratio, 852 * ratio);
+    tester.view.devicePixelRatio = ratio;
+    addTearDown(tester.view.reset);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final boundary = GlobalKey();
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData(colorScheme: const ColorScheme.dark(surface: surface)),
+      home: RepaintBoundary(
+        key: boundary,
+        child: Scaffold(
+          body: SingleChildScrollView(
+            controller: controller,
+            child: DetailHeader(
+              // White: whatever leaks through the fade shows the most.
+              banner: StretchyBanner(controller: controller, child: const ColoredBox(color: Colors.white)),
+              cover: const SizedBox(),
+              info: const SizedBox(height: 900),
+            ),
+          ),
+        ),
+      ),
+    ));
+
+    // Between two physical pixels, both edges are drawn half transparent.
+    for (final offset in [0.0, 0.1, 0.17, 0.25, 40.1, 40.17]) {
+      controller.jumpTo(offset);
+      await tester.pump();
+      final seam = ((DetailHeader.bannerHeight - offset) * ratio).round();
+      final leak = await tester.runAsync(() async {
+        final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final image = await render.toImage(pixelRatio: ratio);
+        final bytes = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+        var most = 0;
+        for (var y = seam - 4; y <= seam + 4; y++) {
+          final red = bytes.getUint8((y * image.width + 30) * 4);
+          most = (red - 0x14).abs() > most ? (red - 0x14).abs() : most;
+        }
+        image.dispose();
+        return most;
+      });
+      expect(leak, lessThanOrEqualTo(1), reason: 'the banner shows at its edge, scrolled to $offset');
+    }
   });
 }
