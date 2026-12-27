@@ -95,7 +95,34 @@ void main() {
 
     expect(find.text('8 Following', findRichText: true), findsOneWidget);
     expect(find.text('7 Followers', findRichText: true), findsOneWidget);
-    expect(find.text('@Faye'), findsOneWidget);
+    expect(find.text('Faye'), findsOneWidget);
+    expect(find.textContaining('@'), findsNothing, reason: 'AniList has one name for each person');
+  });
+
+  testWidgets('"Follows you" sits beside the name, and never past the edge', (tester) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<(Rect, Rect)> rects(String name) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ProfileCard(name: name, lang: 'en', bannerUrl: _banner, nameTag: 'Follows you'),
+          ),
+        ),
+      ));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      return (tester.getRect(find.text(name)), tester.getRect(find.text('Follows you')));
+    }
+
+    final (name, tag) = await rects('Faye');
+    expect(tag.left, greaterThan(name.right));
+    expect(tag.center.dy, closeTo(name.center.dy, 2));
+
+    final (longName, longTag) = await rects('TwentyCharactersName');
+    expect(longName.right, lessThanOrEqualTo(393 - 16));
+    expect(longTag.right, lessThanOrEqualTo(393 - 16));
   });
 
   testWidgets('the buttons and the stats have room above them', (tester) async {

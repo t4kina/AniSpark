@@ -61,7 +61,7 @@ class ProfileCard extends StatefulWidget {
   /// The viewer's score format, for the means.
   final String? scoreFormat;
 
-  /// Shown beside the handle, e.g. "Follows you".
+  /// Shown beside the name, e.g. "Follows you".
   final String? nameTag;
 
   /// The buttons at the right under the banner, in order: see
@@ -309,7 +309,8 @@ class _ProfileCardState extends State<ProfileCard> {
     );
   }
 
-  /// Name, handle, a line of who they are, the follows and the stats.
+  /// Name, a line of who they are, the follows and the stats. No @handle:
+  /// on AniList it would only be the name again.
   Widget _details(BuildContext context) {
     final lang = widget.lang;
     final ink = Theme.of(context).colorScheme.onSurface;
@@ -319,13 +320,11 @@ class _ProfileCardState extends State<ProfileCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        BadgedName(widget.name, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: ink)),
-        const SizedBox(height: 1),
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 8,
           children: [
-            Text('@${widget.name}', style: softStyle),
+            BadgedName(widget.name, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: ink)),
             if (widget.nameTag != null)
               DecoratedBox(
                 decoration: BoxDecoration(
@@ -339,7 +338,7 @@ class _ProfileCardState extends State<ProfileCard> {
               ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Wrap(
           spacing: 14,
           runSpacing: 4,

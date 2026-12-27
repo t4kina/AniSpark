@@ -325,9 +325,7 @@ class ProfileSkeleton extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SkeletonBox(width: 150, height: 20),
-                      const SizedBox(height: 8),
-                      const SkeletonBox(width: 90, height: 14),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
                       const SkeletonBox(width: 230, height: 14),
                       const SizedBox(height: 28),
                       Row(
