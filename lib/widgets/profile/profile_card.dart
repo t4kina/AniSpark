@@ -98,6 +98,9 @@ class ProfileCard extends StatefulWidget {
     return math.max(width / 3, top + 88);
   }
 
+  /// Where the name is on the page.
+  static double nameTop(BuildContext context) => bannerHeight(context) + _actionTop + _actionHeight + _nameGap;
+
   /// Where the avatar is on the page, for a placeholder that shows it
   /// before the header is there.
   static Rect avatarRect(BuildContext context) => Rect.fromLTWH(
@@ -136,7 +139,10 @@ const _avatarOverlap = 40.0;
 
 /// The buttons' height, and the gap between the banner and them.
 const _actionHeight = 36.0;
-const _actionTop = 10.0;
+const _actionTop = 20.0;
+
+/// The gap between the buttons and the name.
+const _nameGap = 6.0;
 
 class _ProfileCardState extends State<ProfileCard> {
   bool _manga = false;
@@ -246,7 +252,7 @@ class _ProfileCardState extends State<ProfileCard> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(_side, 12, _side, 0),
+                padding: const EdgeInsets.fromLTRB(_side, _nameGap, _side, 0),
                 child: _details(context),
               ),
               const SizedBox(height: 14),
@@ -357,7 +363,7 @@ class _ProfileCardState extends State<ProfileCard> {
             ],
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: 20),
         FadeSwitcher(
           child: KeyedSubtree(
             key: ValueKey(_manga),

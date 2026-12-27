@@ -98,6 +98,39 @@ void main() {
     expect(find.text('@Faye'), findsOneWidget);
   });
 
+  testWidgets('the buttons and the stats have room above them', (tester) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: ProfileCard(
+            name: 'Faye',
+            lang: 'en',
+            bannerUrl: _banner,
+            animeStats: _animeStats,
+            mangaStats: _mangaStats,
+            actions: [
+              ProfileCard.roundButton(icon: Icons.more_horiz, tooltip: 'More', onPressed: () {}),
+            ],
+            followingCount: 8,
+            followersCount: 7,
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    final banner = tester.getRect(find.byType(AppImage));
+    final button = tester.getRect(find.ancestor(of: find.byIcon(Icons.more_horiz), matching: find.byType(Container)).first);
+    final follows = tester.getRect(find.textContaining('Following', findRichText: true).first);
+    final stats = tester.getRect(find.byKey(const ValueKey('profile-stat-0')));
+    expect(button.top - banner.bottom, 20);
+    expect(tester.getTopLeft(find.text('Faye')).dy, greaterThan(button.bottom), reason: 'still clear of the name');
+    expect(stats.top - follows.bottom, 20);
+  });
+
   testWidgets('pulled down past the top, the background stretches up instead of leaving a gap', (tester) async {
     tester.view.physicalSize = const Size(800, 1200);
     tester.view.devicePixelRatio = 1;

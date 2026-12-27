@@ -294,10 +294,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     );
   }
 
-  /// About where the name is on the card, below the status bar: under the
-  /// banner and the row of buttons.
+  /// Where the name is on the card, below the status bar.
   static double _nameTop(BuildContext context) =>
-      ProfileCard.bannerHeight(context) - MediaQuery.paddingOf(context).top + 58;
+      ProfileCard.nameTop(context) - MediaQuery.paddingOf(context).top;
 
   /// The shape of the profile and, when the page was opened from an avatar,
   /// that avatar where the card will have it.
