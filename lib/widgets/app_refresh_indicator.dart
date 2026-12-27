@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// Pull-to-refresh as the app first had it: Flutter's own spinner, in the
@@ -12,6 +14,11 @@ class AppRefreshIndicator extends StatelessWidget {
   final RefreshCallback onRefresh;
   final Widget child;
   final double edgeOffset;
+
+  /// The [edgeOffset] for a page that runs under the status bar: the
+  /// spinner rests just below it, clear of the notch. The spinner already
+  /// drops 40 from its edge, so the whole status bar would be too low.
+  static double underStatusBar(BuildContext context) => math.max(0, MediaQuery.paddingOf(context).top - 28);
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(

@@ -78,7 +78,7 @@ void main() {
     tester.view.padding = const FakeViewPadding(top: 59);
     await _pumpProfile(tester, _StatsAuth(scoreFormat: 'POINT_10', animeScores: const []));
 
-    expect(tester.widget<RefreshIndicator>(find.byType(RefreshIndicator)).edgeOffset, 59);
+    expect(tester.widget<RefreshIndicator>(find.byType(RefreshIndicator)).edgeOffset, 31);
   });
 
   testWidgets('the favourites follow the tab: Manga shows the favourite manga', (tester) async {

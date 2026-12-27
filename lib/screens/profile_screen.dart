@@ -236,7 +236,7 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
           AppRefreshIndicator(
         onRefresh: _fetchStats,
         // The banner runs under the status bar; the spinner stays below it.
-        edgeOffset: MediaQuery.paddingOf(context).top,
+        edgeOffset: AppRefreshIndicator.underStatusBar(context),
         child: CustomScrollView(
           controller: _scrollController,
           slivers: [

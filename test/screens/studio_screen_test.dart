@@ -75,7 +75,7 @@ void main() {
     addTearDown(tester.view.reset);
     await pumpStudio(tester, apiAnswering((_) => _studio(main: _page([1]), other: _page([]))));
 
-    expect(tester.widget<RefreshIndicator>(find.byType(RefreshIndicator)).edgeOffset, 59);
+    expect(tester.widget<RefreshIndicator>(find.byType(RefreshIndicator)).edgeOffset, 31);
   });
 
   testWidgets('shows the main productions, then the rest, and caches them', (tester) async {
