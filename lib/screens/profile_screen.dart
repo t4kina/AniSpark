@@ -295,7 +295,8 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
             SliverToBoxAdapter(
               child: FadeSwitcher(
                 child: !_statsLoaded
-                    ? const SizedBox(key: ValueKey('fav-anime-pending'), height: 170)
+                    ? SizedBox(
+                        key: const ValueKey('fav-anime-pending'), height: FavouriteMediaCard.heightOf(context))
                     : _favouritesShown.list.isEmpty
                         ? Container(
                             key: const ValueKey('fav-anime-none'),
@@ -308,7 +309,7 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
                         : SizedBox(
                             key: ValueKey(_favouritesShown.manga ? 'fav-manga' : 'fav-anime'),
                             width: double.infinity,
-                            height: 170,
+                            height: FavouriteMediaCard.heightOf(context),
                             child: ListView.builder(
                               scrollDirection: Axis.horizontal,
                               padding:
@@ -326,7 +327,7 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
             // ── Favorite Characters ─────────────────────────────────────
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+                padding: const EdgeInsets.fromLTRB(16, favouritesGap, 16, 10),
                 child: Text(tr('favorite_characters', lang),
                     style: const TextStyle(
                         fontSize: 12,
@@ -338,7 +339,8 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
             SliverToBoxAdapter(
               child: FadeSwitcher(
                 child: !_statsLoaded
-                    ? const SizedBox(key: ValueKey('fav-chars-pending'), height: 120)
+                    ? SizedBox(
+                        key: const ValueKey('fav-chars-pending'), height: FavouriteCharacterCard.heightOf(context))
                     : _favoriteCharacters.isEmpty
                         ? Container(
                             key: const ValueKey('fav-chars-none'),
@@ -351,7 +353,7 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
                         : SizedBox(
                             key: const ValueKey('fav-chars'),
                             width: double.infinity,
-                            height: 120,
+                            height: FavouriteCharacterCard.heightOf(context),
                             child: ListView.builder(
                               scrollDirection: Axis.horizontal,
                               padding:
@@ -367,7 +369,7 @@ class _LoggedInProfileState extends State<_LoggedInProfile> {
 
             // ── Statistics: activity, then what the tab's media says ────
             // No title: the cards say what they are.
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            const SliverToBoxAdapter(child: SizedBox(height: favouritesGap)),
             SliverToBoxAdapter(
               child: StatsSummary(
                 stats: _showManga ? mangaStats : animeStats,

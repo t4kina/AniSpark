@@ -21,7 +21,10 @@ import 'affinity_ring.dart';
 /// after the profile is on screen and fails quietly into a retry, so the
 /// profile never waits on it.
 class AffinityCard extends StatefulWidget {
-  const AffinityCard({super.key, required this.userId, required this.userName, this.api});
+  const AffinityCard({super.key, required this.userId, required this.userName, this.api, this.top = 20});
+
+  /// The room above the card, none of it taken while there is no card.
+  final double top;
 
   final int userId;
   final String userName;
@@ -182,7 +185,7 @@ class _AffinityCardState extends State<AffinityCard> {
   Widget _card(List<Widget> rows, String lang) {
     final cs = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+      padding: EdgeInsets.fromLTRB(16, widget.top, 16, 0),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),

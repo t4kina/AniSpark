@@ -11,6 +11,17 @@ import '../app_image.dart';
 import '../media_preview.dart';
 import '../people/character_preview.dart';
 
+/// The room between a row of favourites and what comes after it.
+const favouritesGap = 16.0;
+
+const _titleGap = 4.0;
+const _titleHeight = 1.4;
+
+/// As tall as a card with a picture of [picture] and a title of [fontSize],
+/// so its row leaves no empty strip under it.
+double _cardHeight(BuildContext context, {required double picture, required double fontSize}) =>
+    picture + _titleGap + (MediaQuery.textScalerOf(context).scale(fontSize) * _titleHeight).ceilToDouble();
+
 /// A favourite anime or manga in a profile's horizontal row: shrinks while
 /// pressed and its cover flies into the detail page; holding it shows its
 /// preview. [heroScope] must be
@@ -22,6 +33,13 @@ class FavouriteMediaCard extends StatelessWidget {
   final Map<String, dynamic> media;
   final String heroScope;
 
+  static const _coverHeight = 140.0;
+  static const _titleSize = 11.0;
+
+  /// The height of a row of these.
+  static double heightOf(BuildContext context) =>
+      _cardHeight(context, picture: _coverHeight, fontSize: _titleSize);
+
   @override
   Widget build(BuildContext context) {
     final id = media['id'] as int?;
@@ -32,7 +50,7 @@ class FavouriteMediaCard extends StatelessWidget {
     final cover = RoundedHero(
       tag: heroTag,
       borderRadius: BorderRadius.circular(8),
-      child: AppImage(url: image, cacheWidth: 200, width: 100, height: 140),
+      child: AppImage(url: image, cacheWidth: 200, width: 100, height: _coverHeight),
     );
     return Padding(
       padding: const EdgeInsets.only(right: 10),
@@ -52,8 +70,13 @@ class FavouriteMediaCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               cover,
-              const SizedBox(height: 4),
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
+              const SizedBox(height: _titleGap),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: _titleSize, height: _titleHeight),
+              ),
             ],
           ),
         ),
@@ -69,6 +92,12 @@ class FavouriteCharacterCard extends StatelessWidget {
 
   /// An AniList `Character` object (`{id, name, image}`).
   final Map<String, dynamic> character;
+
+  static const _photoSize = 80.0;
+  static const _nameSize = 10.0;
+
+  /// The height of a row of these.
+  static double heightOf(BuildContext context) => _cardHeight(context, picture: _photoSize, fontSize: _nameSize);
 
   @override
   Widget build(BuildContext context) {
@@ -89,17 +118,22 @@ class FavouriteCharacterCard extends StatelessWidget {
                 ),
         onLongPress: id == null ? null : () => showCharacterPreview(context, id: id, name: name, imageUrl: image),
         child: SizedBox(
-          width: 80,
+          width: _photoSize,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: 80,
-                height: 80,
+                width: _photoSize,
+                height: _photoSize,
                 child: RoundedHero(tag: heroTag, child: AppImage(url: image, cacheWidth: 160)),
               ),
-              const SizedBox(height: 4),
-              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10)),
+              const SizedBox(height: _titleGap),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: _nameSize, height: _titleHeight),
+              ),
             ],
           ),
         ),

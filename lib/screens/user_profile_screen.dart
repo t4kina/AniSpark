@@ -353,6 +353,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final showFavManga = _showManga && favManga.isNotEmpty;
     final favShown = showFavManga ? favManga : favAnime;
     final favChars = (p['favourites']?['characters']?['nodes'] as List<dynamic>?) ?? [];
+    // Above the affinity and the recent activity.
+    final gapBelow = favShown.isEmpty && favChars.isEmpty ? ProfileCard.followingGap : favouritesGap;
 
     final rawGenres = (p['statistics']?['anime']?['genres'] as List<dynamic>?) ?? [];
     final topGenres = (rawGenres.cast<Map<String, dynamic>>().toList()
@@ -464,7 +466,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           SliverToBoxAdapter(
             child: SizedBox(
               key: ValueKey(showFavManga ? 'uprof-favs-manga' : 'uprof-favs-anime'),
-              height: 170,
+              height: FavouriteMediaCard.heightOf(context),
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -482,7 +484,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         if (favChars.isNotEmpty) ...[
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+              padding: const EdgeInsets.fromLTRB(16, favouritesGap, 16, 10),
               child: Text(tr('favorite_characters', lang),
                   style: const TextStyle(
                       fontSize: 12,
@@ -493,7 +495,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           ),
           SliverToBoxAdapter(
             child: SizedBox(
-              height: 120,
+              height: FavouriteCharacterCard.heightOf(context),
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -509,13 +511,13 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         // ── Affinity with the viewer (hides itself when not applicable) ──
         // Below what the profile itself shows: it answers later, and opening
         // here it does not push the rest of the page down.
-        SliverToBoxAdapter(child: AffinityCard(userId: widget.userId, userName: name)),
+        SliverToBoxAdapter(child: AffinityCard(userId: widget.userId, userName: name, top: gapBelow)),
 
         // ── Recent activity ────────────────────────────────────────────
         if (recentActivity.isNotEmpty) ...[
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 24, 16, 10),
+              padding: EdgeInsets.fromLTRB(16, gapBelow, 16, 10),
               child: Text(tr('uprof_recent_activity', lang),
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
                       color: Colors.grey, letterSpacing: 0.5)),

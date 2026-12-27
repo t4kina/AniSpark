@@ -83,7 +83,7 @@ void main() {
     expect(aboveFirst, closeTo(aboveSecond, 1), reason: 'both lines alike: $gaps');
   });
 
-  testWidgets('the shortcuts leave as much room under them as the rows below do', (tester) async {
+  testWidgets('the shortcuts leave a little less room under them than the rows below do', (tester) async {
     tester.view.physicalSize = const Size(400, 4000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -105,6 +105,7 @@ void main() {
     final shortcut = find.widgetWithText(AppButton, _en('cal_shortcut'));
     final underShortcuts = topOf('trending') - tester.getBottomLeft(shortcut).dy;
 
-    expect(underShortcuts, closeTo(betweenRows, 1));
+    expect(betweenRows, greaterThan(underShortcuts));
+    expect(underShortcuts, inInclusiveRange(22, 28));
   });
 }

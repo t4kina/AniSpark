@@ -295,8 +295,9 @@ class _HomeScreenState extends State<HomeScreen> {
               if (_trending.isNotEmpty && _trending.first is Map<String, dynamic>)
                 HomeSpotlight(media: _trending.first as Map<String, dynamic>),
               _buildShortcuts(lang),
-              // What the rows below leave between them.
-              const SizedBox(height: 20 + _rowBottomPadding),
+              // Less than between the rows below: under a solid button the same
+              // room looks bigger than under a title.
+              const SizedBox(height: 24),
               if (_weeklySchedule.isNotEmpty) ...[
                 _sectionHeader(tr('home_this_week', lang), lang, onSeeAll: _openCalendar),
                 const SizedBox(height: 10),
